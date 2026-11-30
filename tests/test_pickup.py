@@ -64,6 +64,20 @@ class PickupTest(unittest.TestCase):
             self.score(SONG.replace("opmaat=1", "opmaat=een"))
 
 
+class SilentPickupTest(unittest.TestCase):
+    def test_silent_pickup_is_a_quarter_rest(self):
+        from drumsheetz.library import builtin_book
+        song, book, _ = parse_text("titel: S\n[Intro]\n  1 rust opmaat=1\n  4 rock\n", "s.drum", builtin_book())
+        sc = arrange(song, book)
+        self.assertTrue(sc.measures[0].pickup)
+        self.assertEqual(sc.measures[1].number, 1)
+        xml, _ = to_musicxml(sc)
+        first = xml.split('implicit="yes">')[1].split("</measure>")[0]
+        self.assertIn("<rest/>", first)
+        self.assertIn("<type>quarter</type>", first)
+        self.assertNotIn('measure="yes"', first)
+
+
 class BrushTest(unittest.TestCase):
     def test_brush_patterns_and_text(self):
         text = "titel: B\n[A] 2 brushballad brushes\n[B] 2 brushswing fill brushfill\n[C] 2 brushbossa\n[D] 1 brushwals\n[E] 1 rock stokken\n"

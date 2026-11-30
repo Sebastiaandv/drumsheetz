@@ -875,6 +875,17 @@ groove b2:
 
 Je raster van 16 tekens werkt ook in 2/2: een maat 2/2 is even lang als een maat 4/4.
 
+**Stille opmaat** (alleen rust op de laatste tel, bv. omdat de band inzet en jij pas op 1 begint):
+
+```
+[Intro]
+  1 rust opmaat=1
+  8 rock
+```
+
+Op het blad: 4/4 met een korte maat met één kwartrust. Met `opmaat=2` wordt het een halve rust, met
+`opmaat=1/8` een achtste rust.
+
 ### 4.16 Herhalingen: %, herhaaltekens en volta's
 
 **%-maten (automatisch).** Opeenvolgende gelijke maten binnen een regel worden één %-maat met

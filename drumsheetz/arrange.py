@@ -165,7 +165,8 @@ def pickup_bar(bar, val):
     den = m.den
     while (length / Fr(4, den)).denominator != 1 and den < 64:
         den *= 2
-    return Bar(Meter(int(length / Fr(4, den)), den), hits, bar.rest and not hits, bar.slashes)
+    # geen 'hele-maat-rust' in een opmaat: dan tekent MuseScore het blokje; nu de echte rust (bv. een kwart)
+    return Bar(Meter(int(length / Fr(4, den)), den), hits, False, bar.slashes)
 
 
 def slash_bar(meter):

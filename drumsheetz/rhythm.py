@@ -149,6 +149,15 @@ def _span_tuplet(start, length, onsets, n):
     return evs
 
 
+def rest_events(length):
+    """Een lege korte maat (opmaat) als echte rusten (bv. één kwartrust), niet als 'hele-maat-rust'."""
+    out = []
+    for a, d, _ in _rests(Fr(0), Fr(length)):
+        name, dots = notate(d)
+        out.append(Ev(a, d, name, dots))
+    return out
+
+
 def voice_events(hits, meter, whole_rest_if_empty=True):
     """Slagen van één stem -> lijst Ev, de hele maat gevuld."""
     length = meter.length

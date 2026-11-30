@@ -4,7 +4,7 @@ dubbele maatstreep na elke sectie en maatnummers die doortellen na de %-maten.""
 from fractions import Fraction as Fr
 from xml.sax.saxutils import escape
 
-from .rhythm import divisions_for, voice_events
+from .rhythm import divisions_for, rest_events, voice_events
 
 JUMPS = {
     "fine": "Fine", "tocoda": "To Coda", "ds": "D.S.", "dsalcoda": "D.S. al Coda",
@@ -51,6 +51,8 @@ class Writer:
                 v2 = voice_events(feet, m.bar.meter, False)
                 if not hands and not feet:
                     v1 = voice_events([], m.bar.meter)
+            if getattr(m, "pickup", False) and len(v1) == 1 and v1[0].measure_rest:
+                v1 = rest_events(m.bar.meter.length)        # stille opmaat: een echte kwartrust e.d.
             self.voices.append((v1, v2))
             all_ev += v1 + v2
         self.div = divisions_for(all_ev, [m.bar.meter.length for m in ms])
