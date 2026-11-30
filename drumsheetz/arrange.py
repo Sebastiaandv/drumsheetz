@@ -7,7 +7,7 @@ from fractions import Fraction as Fr
 from .kit import KIT
 from .midi import DYN_VEL
 from .patterns import REST_NAMES, SLASH_NAMES, Bar, Hit, rest_bar
-from .rows import NotationError, parse_meter
+from .rows import Meter, NotationError, parse_meter
 
 
 @dataclass
@@ -31,6 +31,8 @@ class Measure:
     barline: str = ""            # light-light, light-heavy
     fermata: bool = False
     section: str = ""
+    pickup: bool = False         # opmaat: korte maat, telt niet mee als maat 1
+    display_meter: object = None  # maatsoort die op het blad staat (bij een opmaat: die van het nummer)
 
 
 @dataclass
@@ -147,6 +149,25 @@ def feel_transform(bars, mode):
     return out
 
 
+def pickup_bar(bar, val):
+    """Opmaat: het LAATSTE stuk van een volle maat (zo schrijf je hem ook: een gewone maat in je raster,
+    en 'opmaat=1' neemt de laatste tel). val: aantal tellen ('1', '2') of een lengte ('1/8', '3/8')."""
+    m = bar.meter
+    if "/" in val:
+        a, b = val.split("/")
+        length = Fr(4 * int(a), int(b))
+    else:
+        length = int(val) * m.unit
+    if not (0 < length < m.length):
+        raise NotationError(f"een opmaat moet korter zijn dan een hele maat ({m.num}/{m.den})", None)
+    start = m.length - length
+    hits = tuple(Hit(h.pos - start, h.instr, h.mods, h.text) for h in bar.hits if h.pos >= start)
+    den = m.den
+    while (length / Fr(4, den)).denominator != 1 and den < 64:
+        den *= 2
+    return Bar(Meter(int(length / Fr(4, den)), den), hits, bar.rest and not hits, bar.slashes)
+
+
 def slash_bar(meter):
     sl = KIT["SL"]
     return Bar(meter, tuple(Hit(p, sl, frozenset({"~"})) for p, _ in meter.beats()))
@@ -211,6 +232,12 @@ class Arranger:
             for j, fb in enumerate(fbars):
                 idx = n - len(fbars) + j
                 bars[idx] = merge_fill(bars[idx], fb)
+        if ph.get("pickup"):
+            ph["_pickup_meter"] = bars[0].meter
+            try:
+                bars[0] = pickup_bar(bars[0], str(ph["pickup"]))
+            except NotationError as e:
+                raise self.err(e.msg, ph)
         keys = [b.key() for b in bars]      # crash telt niet mee voor de %-herhaling (zoals vroeger)
         if ph.get("crash"):
             code = ph["crash"] if isinstance(ph["crash"], str) else "CR"
@@ -324,6 +351,12 @@ class Arranger:
                 ms = self.emit_phase(bars, unit, ph.get("written") or sec.get("written"), label, keys)
                 if not ms:
                     continue
+                if ph.get("pickup"):                   # opmaat telt niet mee: de maat erna is maat 1
+                    ms[0].pickup = True
+                    ms[0].display_meter = ph.get("_pickup_meter")
+                    for m_ in ms[1:]:
+                        m_.number -= 1
+                    self.bar_no -= 1
                 st = ms[0].start
                 if pi == 0:
                     if si == 0 and first:

@@ -99,6 +99,7 @@ VALUE_OPTS = {
     "herhaal": "repeat", "repeat": "repeat", "volta": "volta", "dyn": "dyn",
     "tekst": "text", "text": "text",
     "grootte": "text_size", "tekstgrootte": "text_size", "size": "text_size",
+    "opmaat": "pickup", "pickup": "pickup", "anacrusis": "pickup",
 }
 TEXT_SIZES = {"klein": "klein", "heelklein": "heelklein", "groot": "groot", "heelgroot": "heelgroot",
               "normaal": "normaal"}
@@ -463,6 +464,11 @@ class Parser:
             target["text"] = val
         elif key == "text_size":
             target["text_size"] = val
+        elif key == "pickup":
+            import re as _re
+            if not _re.fullmatch(r"\d+(/\d+)?", val):
+                raise self.err(f"opmaat verwacht een lengte: 'opmaat=1' (laatste tel), 'opmaat=2' of 'opmaat=1/8', niet '{val}'", ln)
+            target["pickup"] = val
         else:
             raise self.err(f"optie '{key}' onbekend", ln)
 

@@ -78,7 +78,7 @@ def show_score(score, print=print):
             print(f"\n[{s[1]}]")
         extra = [s[1] if s[0] in ("words", "dyn", "wedge") else s[0] for s in m.start
                  if s[0] in ("words", "dyn", "wedge", "segno", "coda")]
-        nums = f"{m.number}" if m.pct < 2 else f"{m.number}-{m.number + m.pct - 1}"
+        nums = "opmaat" if getattr(m, "pickup", False) else (f"{m.number}" if m.pct < 2 else f"{m.number}-{m.number + m.pct - 1}")
         flags = []
         if m.left_repeat:
             flags.append("|:")

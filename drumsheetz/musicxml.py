@@ -79,7 +79,7 @@ class Writer:
             self.measure(idx, m, prev_meter, stop_pct)
             if m.pct and m.pct_first:
                 in_pct = True
-            prev_meter = m.bar.meter
+            prev_meter = m.display_meter or m.bar.meter
             if m.offset:
                 self.offsets[idx] = m.offset
         self.w("</part>")
@@ -234,7 +234,11 @@ class Writer:
     # ------------------------------------------------------------------
     def measure(self, idx, m, prev_meter, stop_pct):
         meter = m.bar.meter
-        self.w(f'<measure number="{idx + 1}">')
+        shown = m.display_meter or meter             # opmaat: 4/4 op het blad, korte maat
+        if m.pickup:
+            self.w(f'<measure number="{"0" if idx == 0 else f"X{idx}"}" implicit="yes">')
+        else:
+            self.w(f'<measure number="{idx + 1}">')
         if m.new_page and idx:
             self.w('<print new-page="yes"/>')
         elif m.new_system and idx:
@@ -252,8 +256,8 @@ class Writer:
         attrs = ""
         if idx == 0:
             attrs += f"<divisions>{self.div}</divisions><key><fifths>0</fifths></key>"
-        if idx == 0 or meter != prev_meter:
-            attrs += self.time_xml(meter)
+        if idx == 0 or shown != prev_meter:
+            attrs += self.time_xml(shown)
         if idx == 0:
             attrs += "<clef><sign>percussion</sign><line>2</line></clef>"
         if attrs:

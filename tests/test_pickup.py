@@ -1,0 +1,68 @@
+"""Opmaat (korte eerste maat) en maatwissels."""
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from drumsheetz.arrange import arrange  # noqa: E402
+from drumsheetz.musicxml import to_musicxml  # noqa: E402
+from drumsheetz.parser import parse_text  # noqa: E402
+from drumsheetz.rows import NotationError  # noqa: E402
+
+SONG = """titel: Opmaat
+tempo: 100
+
+groove opm:
+  SD: ------------x-x-
+
+groove b2:
+  HH: x---x-x-----x---
+  SD: ------------x---
+  BD: x---x-x-x---x---
+
+[Intro]
+  1 opm opmaat=1
+  3 b2
+  1 b2 maat=2/2
+[Couplet] maat=4/4
+  2 b2
+"""
+
+
+class PickupTest(unittest.TestCase):
+    def score(self, text=SONG):
+        song, book, _ = parse_text(text, "t.drum")
+        return arrange(song, book)
+
+    def test_pickup_is_the_last_beat_and_not_counted(self):
+        sc = self.score()
+        first = sc.measures[0]
+        self.assertTrue(first.pickup)
+        self.assertEqual((first.bar.meter.num, first.bar.meter.den), (1, 4))
+        self.assertEqual(len(first.bar.hits), 2)                       # x-x- van de laatste tel
+        self.assertEqual(min(h.pos for h in first.bar.hits), 0)
+        self.assertEqual(sc.measures[1].number, 1)                     # de maat na de opmaat is maat 1
+        couplet = next(m for m in sc.measures if m.section == "Couplet")
+        self.assertEqual(couplet.number, 5)
+        self.assertAlmostEqual(sc.seconds(), (1 + 4 * 3 + 4 + 4 * 2) * 60 / 100)
+
+    def test_musicxml_shows_4_4_on_a_short_implicit_measure(self):
+        xml, _ = to_musicxml(self.score())
+        self.assertIn('<measure number="0" implicit="yes">', xml)
+        first = xml.split('<measure number="0" implicit="yes">')[1].split("</measure>")[0]
+        self.assertIn("<beats>4</beats><beat-type>4</beat-type>", first)
+        self.assertIn("<beats>2</beats><beat-type>2</beat-type>", xml)
+        self.assertEqual(xml.count("<beats>4</beats><beat-type>4</beat-type>"), 2)   # begin + terug na 2/2
+
+    def test_eighth_note_pickup_and_errors(self):
+        sc = self.score(SONG.replace("opmaat=1", "opmaat=3/8"))
+        self.assertEqual((sc.measures[0].bar.meter.num, sc.measures[0].bar.meter.den), (3, 8))
+        with self.assertRaises(NotationError):
+            self.score(SONG.replace("opmaat=1", "opmaat=4"))
+        with self.assertRaises(NotationError):
+            self.score(SONG.replace("opmaat=1", "opmaat=een"))
+
+
+if __name__ == "__main__":
+    unittest.main()

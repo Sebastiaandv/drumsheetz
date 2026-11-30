@@ -802,6 +802,37 @@ groove die `halftime` heet gebruik je zoals altijd: `8 halftime`.)
   die maatsoort, zonder de rest van het nummer te veranderen.
 - In de telnotatie is een tel de noemer: in 6/8 tel je 1 t/m 6, in 7/8 1 t/m 7.
 
+**Opmaat** (een korte eerste maat): schrijf hem als een gewone, volle maat in je raster en zet `opmaat=`
+erachter. Drumsheetz neemt dan alleen het **laatste stuk** van die maat. Op het blad staat de maatsoort
+van het nummer (bv. 4/4) met een korte maat, en de maat erna is maat 1.
+
+| Optie | Opmaat van |
+|---|---|
+| `opmaat=1` | de laatste tel (in 4/4: een kwart) |
+| `opmaat=2` | de laatste twee tellen |
+| `opmaat=1/8`, `opmaat=3/8` | een achtste, drie achtsten (elke lengte korter dan een maat) |
+
+Voorbeeld: een opmaat, 3 maten 4/4, één maat 2/2 en dan het couplet weer in 4/4:
+
+```
+groove opm:
+  SD: ------------x-x-
+
+groove b2:
+  HH: x---x-x-----x---
+  SD: ------------x---
+  BD: x---x-x-x---x---
+
+[Intro]
+  1 opm opmaat=1
+  3 b2
+  1 b2 maat=2/2
+[Couplet 1] maat=4/4
+  8 b2
+```
+
+Je raster van 16 tekens werkt ook in 2/2: een maat 2/2 is even lang als een maat 4/4.
+
 ### 4.16 Herhalingen: %, herhaaltekens en volta's
 
 **%-maten (automatisch).** Opeenvolgende gelijke maten binnen een regel worden één %-maat met
