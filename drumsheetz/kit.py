@@ -9,7 +9,7 @@ Plek op de balk (slagwerksleutel, 5 lijnen):
     E5     vak               tom 1 (hoog)
     D5  ── lijn              tom 2 (midden)
     C5     vak               snare, cross stick, rimshot, clap
-    B4  ── middelste lijn    tom 3, ritme-slashes
+    B4  ── middelste lijn    tom 3, ritme-slashes, brush-veeg (schuine streep)
     A4     vak               floor tom
     G4  ── lijn              floor tom 2
     F4     vak               bassdrum
@@ -78,6 +78,7 @@ _KIT = [
     Instr("TBL", "timbale laag", "D", 5, "square", 66, 1, "", "perc"),
     Instr("CK", "stokken tegen elkaar (aftellen)", "B", 4, "x", 31, 1, "", "other"),
     Instr("SL", "ritme-slash (ensemble-figuur, klinkt niet)", "B", 4, "slash", 0, 1, "", "other"),
+    Instr("SW", "brush-veeg (sweep) over het vel", "B", 4, "slash", 0, 1, "", "brush"),
 ]
 
 KIT = {i.code: i for i in _KIT}
@@ -108,6 +109,7 @@ ALIASES = {
     "WOODBLOCK": "WB", "AGOGO": "AGH", "CONGA": "CGH", "BONGO": "BGH", "TIMBALE": "TBH",
     "STICKS": "CK", "CLICK": "CK", "STOKKEN": "CK",
     "SLASH": "SL", "RITME": "SL", "HITS": "SL",
+    "VEEG": "SW", "SWEEP": "SW", "SWISH": "SW", "BRUSH": "SW", "BR": "SW",
 }
 
 # speciale rijen die geen instrument zijn

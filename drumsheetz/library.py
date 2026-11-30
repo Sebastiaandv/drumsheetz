@@ -246,6 +246,56 @@ groove rock78:
   BD: 1 5
 
 # ======================================================================
+# BRUSHES  (SW = veeg met de linkerhand, schuine streep op de middelste lijn; SD = tik op de snare)
+# ======================================================================
+groove brushballad:
+  info: Brushes ballad: links veegt elke tel, rechts tikt 2 en 4, hi-hat voet 2 en 4
+  SW: *4
+  SD: 2 4
+  HF: 2 4
+  BD: 1 3
+
+groove brushballad2:
+  info: Brushes ballad: veeg per halve maat, rechts tikt 8sten (zacht), accent op 2 en 4
+  SW: 1 3
+  SD: *8:g 2:x 4:x
+  HF: 2 4
+  BD: 1 3
+
+groove brushswing:
+  info: Brushes swing: rechts het ride-patroon op de snare, links veegt per halve maat, voet 2 en 4
+  SW: 1 3
+  SD: 1 2 2l 3 4 4l
+  HF: 2 4
+  BD: *4:g
+
+groove brushswing2:
+  info: Brushes swing: links veegt elke tel, rechts tikt 2 en 4 met swing-voorslag
+  SW: *4
+  SD: 1l 2:X 3l 4:X
+  HF: 2 4
+  BD: *4:g
+
+groove brushbossa:
+  info: Brushes bossa nova (2 maten): veeg per halve maat, tik-clave op de snare
+  maten: 2
+  SW: 1 3 || 1 3
+  SD: 1 2& 4 || 2& 4
+  HF: 2 4
+  BD: 1 2& 3 4&
+
+groove brushwals:
+  info: Brushes jazzwals (3/4): veeg op 1, tik op 2 en 3
+  maat: 3/4
+  SW: 1
+  SD: 2 3
+  HF: 2
+
+fill brushfill:
+  info: Brushes fill: triooltikken op 3 en 4, accent op 4&
+  SD: 3 3t 3l 4 4t 4l:X
+
+# ======================================================================
 # FILLS 4/4  (een fill vervangt de laatste maat; groove-slagen vóór de fill blijven staan.
 #             Zonder BD-rij loopt de bassdrum van de groove door.)
 # ======================================================================

@@ -78,7 +78,9 @@ MARKS = {
 TEMPO_TEXT = {"rit": "rit.", "rit.": "rit.", "ritardando": "rit.", "rall": "rall.", "rall.": "rall.",
               "accel": "accel.", "accel.": "accel.", "accelerando": "accel.",
               "a-tempo": "a tempo", "atempo": "a tempo", "tempo-primo": "Tempo I",
-              "halftime-tekst": "half time feel", "doubletime-tekst": "double time feel"}
+              "halftime-tekst": "half time feel", "doubletime-tekst": "double time feel",
+              "brushes": "Brushes", "brush": "Brushes", "stokken": "Sticks", "sticks": "Sticks",
+              "rods": "Rods", "hotrods": "Rods", "mallets": "Mallets", "vilt": "Mallets"}
 FEELS = {"halftime": "halftime", "half-time": "halftime", "halftijd": "halftime", "half": "halftime",
          "doubletime": "doubletime", "double-time": "doubletime", "dubbeltijd": "doubletime", "double": "doubletime"}
 CRASHES = {"crash": "CR", "crash2": "CR2", "china": "CH", "splash": "SP", "stack": "STK"}

@@ -64,5 +64,19 @@ class PickupTest(unittest.TestCase):
             self.score(SONG.replace("opmaat=1", "opmaat=een"))
 
 
+class BrushTest(unittest.TestCase):
+    def test_brush_patterns_and_text(self):
+        text = "titel: B\n[A] 2 brushballad brushes\n[B] 2 brushswing fill brushfill\n[C] 2 brushbossa\n[D] 1 brushwals\n[E] 1 rock stokken\n"
+        from drumsheetz.library import builtin_book
+        song, book, _ = parse_text(text, "b.drum", builtin_book())
+        sc = arrange(song, book)
+        codes = {h.instr.code for m in sc.measures for h in m.bar.hits}
+        self.assertIn("SW", codes)
+        xml, _ = to_musicxml(sc)
+        self.assertIn("<notehead>slash</notehead>", xml)
+        self.assertIn(">Brushes<", xml)
+        self.assertIn(">Sticks<", xml)
+
+
 if __name__ == "__main__":
     unittest.main()

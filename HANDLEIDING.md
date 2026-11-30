@@ -393,6 +393,7 @@ Extra regels in een patroon:
 | `TBH` / `TBL` | timbale hoog / laag | E5 / D5 | vierkant | `TIMBALE` |
 | `CK` | stokken tegen elkaar (aftellen) | middelste lijn | kruis | `STICKS`, `CLICK` |
 | `SL` | ritme-slash (ensemble-figuur, klinkt niet) | middelste lijn | slash | `SLASH`, `HITS` |
+| `SW` | brush-veeg (sweep) over het vel, klinkt niet in de MIDI | middelste lijn | slash | `VEEG`, `SWEEP`, `BRUSH` |
 | `ST` | sticking-rij (geen instrument, zie [4.7](#47-sticking-rl)) | onder de balk | tekst | `STICKING` |
 
 Met `stemmen: 1` (zo staat het in `instellingen.txt`) staan álle noten in één stem met de stok
@@ -785,6 +786,46 @@ doubletime wordt de maat in de helft van de tijd gespeeld, twee keer per maat.
 Werkt met alle grooves (ook je eigen), fills blijven gewoon zoals ze zijn. Wil je alleen de tekst
 zonder dat de groove verandert, gebruik dan `halftime-tekst` of `doubletime-tekst`. (De ingebouwde
 groove die `halftime` heet gebruik je zoals altijd: `8 halftime`.)
+
+### Brushes
+
+Met brushes heb je twee soorten slagen: **tikken** (gewoon op de snare, rij `SD`) en **vegen** over het vel
+(rij `SW`, een schuine streep op de middelste lijn, zodat hij niet botst met een tik op dezelfde tel). In je
+raster gaat dat precies zoals altijd:
+
+```
+groove mijnbrush:
+  SW: x-------x-------
+  SD: ----x-------x---
+  HF: ----x-------x---
+  BD: x-------x-------
+```
+
+- Een veeg staat waar hij **begint**: `x-------` is een veeg van een halve maat.
+- **Zachte tikken** schrijf je als ghost (`g`), accenten met `X`: `SD: g-g-X-g-g-g-X-g-`.
+- **Gevederde bassdrum** (heel zacht op elke tel): `BD: *4:g`.
+- Zet `brushes` achter een sectie of regel voor de tekst "Brushes" op het blad, en `stokken` (of `sticks`)
+  waar je weer met stokken speelt. Ook `rods` en `mallets` bestaan.
+
+```
+[Couplet] 8 brushballad brushes
+[Refrein] 8 rock stokken
+```
+
+**Kant-en-klaar in de bibliotheek:**
+
+| Naam | Wat |
+|---|---|
+| `brushballad` | ballad: veeg elke tel, tik op 2 en 4, hi-hat voet 2 en 4 |
+| `brushballad2` | ballad: veeg per halve maat, zachte 8ste tikken met accent op 2 en 4 |
+| `brushswing` | swing: ride-patroon met de brush op de snare, veeg per halve maat, gevederde bassdrum |
+| `brushswing2` | swing: veeg elke tel, tik op 2 en 4 met swing-voorslag |
+| `brushbossa` | bossa nova (2 maten): veeg per halve maat, tik-clave |
+| `brushwals` | jazzwals in 3/4 |
+| `brushfill` | fill: triooltikken op 3 en 4 (`fill brushfill`) |
+
+Zet er voor swing `swing: ja` in de kop bij. Je kunt ze ook aanpassen zoals elk patroon, bijvoorbeeld
+`groove mijnswing = brushswing:` met een eigen `BD:`-rij (zie 4.10).
 
 ### 4.15 Maatsoorten en maatwisselingen
 
