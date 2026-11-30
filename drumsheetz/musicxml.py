@@ -172,6 +172,24 @@ class Writer:
         except ValueError:
             return None
 
+    BLOCK_DEFAULT = 12.5        # iets kleiner dan de 14 pt van MuseScore
+    BLOCK_SIZES = {"heelklein": 8, "klein": 10, "small": 10, "normaal": BLOCK_DEFAULT, "normal": BLOCK_DEFAULT,
+                   "groot": 15, "big": 15, "large": 15, "heelgroot": 18}
+
+    def block_size(self, value):
+        """Grootte van een blokje (oefenletter) in punten: 'klein' achter de sectie, anders 'blokgrootte:' uit
+        het nummer of de instellingen. Standaard: BLOCK_DEFAULT."""
+        v = value or self.song.get("block_size") or self.cfg.get("block_size")
+        if not v:
+            return self.BLOCK_DEFAULT
+        v = str(v).strip().lower().replace(",", ".")
+        if v in self.BLOCK_SIZES:
+            return self.BLOCK_SIZES[v]
+        try:
+            return float(v) if "." in v else int(v)
+        except ValueError:
+            return self.BLOCK_DEFAULT
+
     def tempo_dir(self, tempo):
         bpm, unit = tempo
         name, dot = BEAT_UNIT.get(unit, ("quarter", 0))
@@ -199,7 +217,9 @@ class Writer:
                 if self.song.get("notes"):
                     out.append(self.words(self.song["notes"], size=fs))
             elif k == "rehearsal":
-                out.append(self.direction(f'<rehearsal enclosure="rectangle">{esc(item[1])}</rehearsal>'))
+                fs = self.block_size(item[2] if len(item) > 2 else None)
+                size_attr = ' font-size="%s"' % fs if fs else ""
+                out.append(self.direction(f'<rehearsal enclosure="rectangle"{size_attr}>{esc(item[1])}</rehearsal>'))
             elif k == "words":
                 size = self.size_of(item[2], "text_size") if len(item) > 2 else None
                 out.append(self.words(item[1], size=size))

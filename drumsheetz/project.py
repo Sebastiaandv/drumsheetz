@@ -86,6 +86,7 @@ CONFIG_KEYS = {"naam": "name", "name": "name", "ondertitel": "subtitle", "subtit
                "vorken": "wedge_pos", "crescendo": "wedge_pos", "dynamiek": "dyn_pos",
                "forscore": "forscore", "forscore-formaat": "forscore_format",
                "versie-op-blad": "version_stamp", "versie": "version_stamp", "toegang": "access",
+               "blokgrootte": "block_size", "blokjes": "block_size",
                "tekstgrootte": "text_size", "stijlgrootte": "feel_size"}
 
 

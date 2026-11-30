@@ -54,6 +54,7 @@ HEADER_KEYS = {
     "accenten": "accent_pos", "accent": "accent_pos",
     "vorken": "wedge_pos", "crescendo": "wedge_pos", "dynamiek": "dyn_pos",
     "tekstgrootte": "text_size", "tekst-grootte": "text_size", "textsize": "text_size",
+    "blokgrootte": "block_size", "blokjes": "block_size",
     "stijlgrootte": "feel_size", "stijl-grootte": "feel_size",
     "stemmen": "voices", "voices": "voices", "stem": "voices",
     "componist": "composer", "composer": "composer", "jaar": "year", "year": "year",

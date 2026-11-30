@@ -364,7 +364,7 @@ class Arranger:
                     elif sec.get("tempo"):
                         st.append(("tempo", tempo))
                     if label:
-                        st.append(("rehearsal", label))
+                        st.append(("rehearsal", label, sec.get("text_size")))
                     if sec.get("text") and ph is not sec:
                         st.append(("words", sec["text"], sec.get("text_size")))
                     for mk in sec.get("marks", []) if ph is not sec else []:

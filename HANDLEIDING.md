@@ -314,6 +314,7 @@ Bovenaan, als `sleutel: waarde`. Alleen `titel` is eigenlijk nodig.
 | `herhaalteller` | Waar de `N×` bij een %-maat staat: `binnen` (in de balk, strak rechts naast het %-teken; standaard), `links` (in de balk, strak links ernaast) of `boven` (kaarsrecht boven het %-teken). Drumsheetz vraagt MuseScore waar elke maat staat en zet de teller precies daar; past hij er niet naast, dan wordt alleen die maat iets breder, en past het dan nog niet, dan komt hij erboven. | `herhaalteller: boven` |
 | `vorken` / `dynamiek` | Vorken (met hun letters) en losse dynamiektekens `onder` of `boven` de balk; standaard vorken onder, losse letters boven | `vorken: boven` |
 | `accenten` | Waar accenten (`>`, `^`) en open/dicht-tekens staan: `boven` (boven de noten, standaard), `onder`, of `auto` (MuseScore kiest, meestal bij de nootkop) | `accenten: auto` |
+| `blokgrootte` | Grootte van alle blokjes met de sectienaam: `heelklein` (8), `klein` (10), `normaal` (12,5; standaard, een fractie kleiner dan MuseScore), `groot` (15), `heelgroot` (18) of een getal in punten | `blokgrootte: klein` |
 | `tekstgrootte` | Grootte van de cursieve teksten bij de maten (lyrics, aanwijzingen): `klein` (8), `normaal` (10), `groot` (12), `heelklein`, `heelgroot` of een getal in punten. Standaard uit `instellingen.txt` | `tekstgrootte: 9` |
 | `stijlgrootte` | Hetzelfde voor de `stijl`- en `notitie`-regel bovenaan | `stijlgrootte: klein` |
 | `layout` | `secties` (standaard: elke sectie op een nieuwe regel) of `doorlopend` | `layout: doorlopend` |
@@ -658,7 +659,7 @@ Alle **opties**, op een regel of achter de sectienaam:
 | `cresc` (of `<`) / `dim` (of `>`, `decresc`) | vork over deze regel |
 | `p<f`, `f>p`, `cresc p-f`, `dim=f-pp` | vork van de ene naar de andere letter |
 | `"tekst"` | cursieve tekst boven de eerste maat |
-| `klein`, `normaal`, `groot`, `heelklein`, `heelgroot`, `grootte=7` | grootte van de tekst op deze regel (of sectie) |
+| `klein`, `normaal`, `groot`, `heelklein`, `heelgroot`, `grootte=7` | grootte van de tekst op deze regel; achter een sectie (`[Couplet] klein`) ook het **blokje** met de sectienaam |
 | `tempo=120`, `tempo 120`, `tempo=4.=60` | nieuw tempo (metronoomteken) |
 | `rit` `rall` `accel` `a-tempo` `tempo-primo` | tempotekst |
 | `halftime`, `doubletime` | groove op halve/dubbele snelheid, met tekst (zie hieronder) |
@@ -1408,6 +1409,7 @@ vorken: onder                          # crescendo/diminuendo (met hun letters):
 dynamiek: boven                        # losse dynamiektekens (mf, p, ...): boven of onder
 tekstgrootte: klein                    # teksten bij de maten: klein, normaal, groot of punten (bv. 9)
 stijlgrootte: normaal                  # de stijl/notitie-regel bovenaan
+blokgrootte: normaal                   # de blokjes met de sectienaam: heelklein, klein, normaal, groot, heelgroot of punten
 versie-op-blad: ja                     # 'Versie V3' linksboven op het blad (nee = weglaten)
 ```
 
