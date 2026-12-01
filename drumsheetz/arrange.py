@@ -377,10 +377,14 @@ class Arranger:
                         st += [("tempo", tempo), ("feel",)]
                     elif sec.get("tempo"):
                         st.append(("tempo", tempo))
-                    if label:
-                        st.append(("rehearsal", label, sec.get("text_size")))
-                    if sec.get("text") and ph is not sec:
-                        st.append(("words", sec["text"], sec.get("text_size")))
+                    if label and sec.get("text") and ph is not sec:
+                        # blokje met de tekst er direct achter (op dezelfde hoogte)
+                        st.append(("boxed", label, sec.get("text_size"), sec["text"]))
+                    else:
+                        if label:
+                            st.append(("rehearsal", label, sec.get("text_size")))
+                        if sec.get("text") and ph is not sec:
+                            st.append(("words", sec["text"], sec.get("text_size")))
                     for mk in sec.get("marks", []) if ph is not sec else []:
                         if mk in ("segno", "coda"):
                             st.append((mk,))

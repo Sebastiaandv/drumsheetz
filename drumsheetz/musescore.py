@@ -149,8 +149,11 @@ def fit_title_frame(text, has_sub):
 def patch_mscx(path, offsets, min_system_distance="12"):
     """Zet <noOffset> ('tel op bij maatnummer') op de maat na elke herhaalmaat,
     en geef de regels wat meer ruimte zodat dynamiek bij de juiste balk hoort."""
+    from . import countplace as CP
     text = pathlib.Path(path).read_text(encoding="utf-8")
     counts = set(getattr(offsets, "counts", []) or [])
+    boxed = getattr(offsets, "boxed", {}) or {}
+    spmm = CP.spatium_mm(text)
     idx = [-1]
     placed = [0]
 
@@ -165,6 +168,9 @@ def patch_mscx(path, offsets, min_system_distance="12"):
         if idx[0] in counts:                   # voorlopige plek; place_counts zet hem precies goed
             body, n = style_count(body, 0.3, 2.55, "left")
             placed[0] += n
+        if idx[0] in boxed:                    # blokje met tekst erachter (voorlopig; place_counts zet het goed)
+            info = boxed[idx[0]]
+            body, _ = CP.style_boxed(body, info, 0.0, CP.box_width_sp(info, spmm) + CP.LABEL_GAP)
         return body
 
     try:
@@ -207,7 +213,7 @@ def render(ms, items, cfg, log=print):
         counted = []
         for it in items:
             placed, wanted = patch_mscx(it["mscx"], it["offsets"], cfg.get("minSystemDistance", "12"))
-            if placed:
+            if placed or getattr(it["offsets"], "boxed", None):
                 counted.append(it)
             if placed < wanted:
                 log(f"  ! {it.get('id', '')}: {wanted - placed} van {wanted} herhaaltellers niet in de balk gezet "
@@ -254,8 +260,17 @@ def place_counts(ms, items, tmp, log=print):
             offs = it["offsets"]
             info = getattr(offs, "count_info", {}) or {}
             mode = getattr(offs, "count_mode", "rechts")
-            pl = CP.plan(text, mp.read_text(encoding="utf-8") if mp.exists() else "",
-                         sp.read_text(encoding="utf-8") if sp.exists() else "", info, mode) if info else None
+            mtext = mp.read_text(encoding="utf-8") if mp.exists() else ""
+            stext = sp.read_text(encoding="utf-8") if sp.exists() else ""
+            boxed = getattr(offs, "boxed", {}) or {}
+            if boxed:                                  # blokje met tekst erachter
+                pb = CP.plan_boxed(text, mtext, stext, boxed)
+                if pb:
+                    text, _ = CP.apply_boxed(text, pb, boxed)
+                pathlib.Path(it["mscx"]).write_text(text, encoding="utf-8")
+            if not info:
+                continue
+            pl = CP.plan(text, mtext, stext, info, mode)
             if not pl:
                 log(f"  ! {it.get('id', '')}: MuseScore gaf geen maatposities; de herhaaltellers staan links in de maat.")
                 continue

@@ -27,6 +27,7 @@ class Writer:
         self.offsets = {}
         self.counts = []          # maten met een 'N×'-teller bij de %
         self.count_info = {}      # maat -> (eenheid van de %, tekst)
+        self.boxed = {}           # maat -> blokje met tekst erachter (label, tekst, grootte blokje, grootte tekst)
         self.instr_ids = {}
 
     def w(self, s):
@@ -220,6 +221,12 @@ class Writer:
                 fs = self.block_size(item[2] if len(item) > 2 else None)
                 size_attr = ' font-size="%s"' % fs if fs else ""
                 out.append(self.direction(f'<rehearsal enclosure="rectangle"{size_attr}>{esc(item[1])}</rehearsal>'))
+            elif k == "boxed":
+                bs = self.block_size(item[2]) or self.BLOCK_DEFAULT
+                ts = self.size_of(item[2], "text_size")
+                out.append(self.direction(f'<words font-weight="bold" font-size="{bs}">{esc(item[1])}</words>'))
+                out.append(self.words(item[3], size=ts))
+                self.boxed[self._idx] = {"label": item[1], "text": item[3], "block": bs, "size": ts or 10}
             elif k == "words":
                 size = self.size_of(item[2], "text_size") if len(item) > 2 else None
                 out.append(self.words(item[1], size=size))
@@ -253,6 +260,7 @@ class Writer:
 
     # ------------------------------------------------------------------
     def measure(self, idx, m, prev_meter, stop_pct):
+        self._idx = idx
         meter = m.bar.meter
         shown = m.display_meter or meter             # opmaat: 4/4 op het blad, korte maat
         if m.pickup:
@@ -454,6 +462,7 @@ def to_musicxml(score, config=None):
     mode = str(score.song.get("count_pos") or (config or {}).get("count_pos") or "binnen").lower()
     offsets.counts = list(w.counts)
     offsets.count_info = dict(w.count_info)
+    offsets.boxed = dict(w.boxed)
     offsets.count_mode = ("boven" if mode in ("boven", "above", "erboven") else
                           "links" if mode in ("links", "binnen-links", "left") else "rechts")
     offsets.subtitle = w.subtitle
@@ -468,3 +477,4 @@ class Offsets(dict):
     subtitle = ""
     count_info = {}
     count_mode = "rechts"
+    boxed = {}

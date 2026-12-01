@@ -660,7 +660,7 @@ Alle **opties**, op een regel of achter de sectienaam:
 | `ppp` `pp` `p` `mp` `mf` `f` `ff` `fff` `sfz` `sf` `fp` `sfp` `rfz` | dynamiek |
 | `cresc` (of `<`) / `dim` (of `>`, `decresc`) | vork over deze regel |
 | `p<f`, `f>p`, `cresc p-f`, `dim=f-pp` | vork van de ene naar de andere letter |
-| `"tekst"` | cursieve tekst boven de eerste maat |
+| `"tekst"` | cursieve tekst boven de eerste maat; achter een sectienaam (`[Ending] "Herhalen tot ..."`) staat de tekst **direct rechts naast het blokje**, op dezelfde hoogte. Tekst van de eerste regel eronder komt daar onder |
 | `klein`, `normaal`, `groot`, `heelklein`, `heelgroot`, `grootte=7` | grootte van de tekst op deze regel; achter een sectie (`[Couplet] klein`) ook het **blokje** met de sectienaam |
 | `tempo=120`, `tempo 120`, `tempo=4.=60` | nieuw tempo (metronoomteken) |
 | `rit` `rall` `accel` `a-tempo` `tempo-primo` | tempotekst |

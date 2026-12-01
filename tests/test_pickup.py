@@ -124,5 +124,26 @@ class BrushTest(unittest.TestCase):
         self.assertIn(">Sticks<", xml)
 
 
+class BoxedTextTest(unittest.TestCase):
+    def test_text_after_section_box(self):
+        from drumsheetz.library import builtin_book
+        from drumsheetz import countplace as CP
+        text = ('titel: E\n[Intro] 1 rock\n[Ending] "Herhalen tot stop" klein\n'
+                '  1 rock "Basic groove" crash\n')
+        song, book, _ = parse_text(text, "e.drum", builtin_book())
+        xml, off = to_musicxml(arrange(song, book))
+        self.assertIn('font-weight="bold" font-size="10">Ending</words>', xml)
+        self.assertEqual([v["label"] for v in off.boxed.values()], ["Ending"])
+        self.assertIn("<rehearsal", xml)          # Intro zonder tekst blijft een gewoon blokje
+        body = ("<StaffText>\n<text><b>Ending</b></text>\n</StaffText>\n"
+                "<StaffText>\n<text><i>Herhalen tot stop</i></text>\n</StaffText>\n<Chord>\n</Chord>\n")
+        out, ok = CP.style_boxed(body, {"label": "Ending", "text": "Herhalen tot stop"}, 0.0, 5.0)
+        self.assertTrue(ok)
+        self.assertIn("<frameWidth>0.12</frameWidth>", out)
+        self.assertIn('<offset x="5.0" y="-2"/>', out)
+        self.assertLess(out.index("Ending"), out.index("Herhalen"))
+        self.assertLess(out.index("Herhalen"), out.index("<Chord>"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,7 +27,7 @@ STYLE = ('<autoplace>0</autoplace><align>{align},baseline</align><offset x="{x}"
 
 COUNT_RE = re.compile(r"(<StaffText(?: [^>]*)?>)((?:(?!</StaffText>).)*?)"
                       r"(<text>(?:<[^>]+>)*\s*(\d+)\s*(?:×|&#215;|&#xd7;|&times;|x)\s*(?:<[^>]+>)*</text>)", re.S | re.I)
-_REMOVE = re.compile(r"\s*<(autoplace|offset|frameType|frameWidth|framePadding|frameFgColor|frameBgColor|placement|align)"
+_REMOVE = re.compile(r"\s*<(autoplace|offset|frameType|frameWidth|framePadding|frameRound|frameFgColor|frameBgColor|placement|align)"
                      r"\b[^>]*?(?:/>|>[^<]*</\1>)")
 MEASURE_RE = re.compile(r"<Measure(?: [^>]*)?>.*?</Measure>", re.S)
 
@@ -230,3 +230,106 @@ def debug_report(placements, mode):
     return json.dumps({"mode": mode, "tellers": {str(k): {kk: (round(vv, 2) if isinstance(vv, float) else vv)
                                                           for kk, vv in v.items()} for k, v in placements.items()}},
                       indent=1, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------------
+# Blokje met tekst erachter ('[Ending] "Herhalen tot ..."'): het blokje wordt een tekst met kader, en de tekst
+# staat er direct achter, op dezelfde hoogte. Beide hangen aan hetzelfde punt (het eerste segment van de maat),
+# dus hun onderlinge afstand ligt vast; waar het blokje begint komt uit de maatposities.
+
+BOX_ROUND = 20             # afgeronde hoeken, zoals de gewone blokjes
+BOX_PAD = 0.4            # binnenruimte van het kader (spatiums)
+BOX_LINE = 0.12          # dikte van de kaderlijn
+LABEL_GAP = 0.6          # ruimte tussen blokje en tekst
+STAFFTEXT_RE = re.compile(r"[ \t]*<StaffText(?: [^>]*)?>(?:(?!</StaffText>).)*?</StaffText>\n?", re.S)
+CHORDREST_RE = re.compile(r"[ \t]*<(Chord|Rest|MeasureRepeat|RepeatMeasure)\b")
+
+
+def _plain(block):
+    import html
+    m = re.search(r"<text>(.*?)</text>", block, re.S)
+    return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else ""
+
+
+def bold_width_sp(label, size_pt, sp_mm):
+    """Geschatte breedte van vette tekst (het label in het blokje), in spatiums."""
+    em = size_pt * 0.3528 / sp_mm
+    w = 0.0
+    for ch in label:
+        w += 0.3 if ch == " " else 0.72 if ch.isupper() else 0.56 if ch.isdigit() else 0.55
+    return w * em
+
+
+def box_width_sp(info, sp_mm):
+    return bold_width_sp(info["label"], float(info["block"]), sp_mm) + 2 * (BOX_PAD + BOX_LINE)
+
+
+def style_boxed(body, info, box_x, label_x):
+    """Het label en de tekst in deze maat vinden, opmaken (kader / onzichtbaar kader met dezelfde rand) en als
+    laatste teksten van de maat zetten, zodat MuseScore ze samen boven de andere teksten plaatst."""
+    found = {}
+    for m in STAFFTEXT_RE.finditer(body):
+        t = _plain(m.group(0))
+        if t == info["label"] and "label" not in found:
+            found["label"] = m.group(0)
+        elif t == info["text"] and "text" not in found:
+            found["text"] = m.group(0)
+    if len(found) < 2:
+        return body, False
+    for blk in found.values():
+        body = body.replace(blk, "", 1)
+
+    def restyle(blk, style):
+        head = re.match(r"([ \t]*<StaffText(?: [^>]*)?>)", blk).group(1)
+        rest = _REMOVE.sub("", blk[len(head):])
+        return head + style + rest
+
+    box = restyle(found["label"], f'<autoplace>1</autoplace><offset x="{round(box_x, 2)}" y="-2"/>'
+                                  f'<frameType>1</frameType><frameWidth>{BOX_LINE}</frameWidth>'
+                                  f'<framePadding>{BOX_PAD}</framePadding><frameRound>{BOX_ROUND}</frameRound>')
+    lab = restyle(found["text"], f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>'
+                                 f'<frameType>1</frameType><frameWidth>0</frameWidth>'
+                                 f'<framePadding>{BOX_PAD + BOX_LINE}</framePadding>'
+                                 '<frameFgColor r="0" g="0" b="0" a="0"/><frameBgColor r="255" g="255" b="255" a="0"/>')
+    m = CHORDREST_RE.search(body)
+    at = m.start() if m else len(body)
+    if not box.endswith("\n"):
+        box += "\n"
+    if not lab.endswith("\n"):
+        lab += "\n"
+    return body[:at] + box + lab + body[at:], True
+
+
+def plan_boxed(mscx, mpos, spos, boxed):
+    """Per maat met een blokje+tekst: (x van het blokje, x van de tekst) in spatiums vanaf het eerste segment.
+    Het blokje begint aan het begin van de maat (aan het begin van een regel: bij de sleutel, zoals altijd)."""
+    measures, segments = parse_positions(mpos), parse_positions(spos)
+    if not measures or not segments:
+        return None
+    segs = first_segments(measures, segments)
+    spmm = spatium_mm(mscx)
+    sp_units, _ = units_per_spatium(measures, spmm)
+    dmap = display_map(mscx) or []
+    out = {}
+    for real, info in boxed.items():
+        idx = dmap[real] if real < len(dmap) else real
+        if idx >= len(measures) or segs[idx] is None:
+            continue
+        mx, my, _msx, msy, mp = measures[idx]
+        sp = sp_units or ((msy / 4.0) if msy > 0 else 250.0)
+        first = not any(p == mp and abs(y - my) < 1 and x < mx - 1 for (x, y, _, _, p) in measures)
+        bx = (mx + (0 if first else 0.3 * sp) - segs[idx]) / sp
+        out[real] = (bx, bx + box_width_sp(info, spmm) + LABEL_GAP)
+    return out
+
+
+def apply_boxed(mscx, placements, boxed):
+    n = [0]
+
+    def fn(i, body):
+        if i not in placements or i not in boxed:
+            return body
+        body, ok = style_boxed(body, boxed[i], *placements[i])
+        n[0] += ok
+        return body
+    return edit_measures(mscx, fn), n[0]
