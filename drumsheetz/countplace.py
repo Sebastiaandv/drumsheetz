@@ -238,14 +238,15 @@ def debug_report(placements, mode):
 # beide komt een onzichtbare 'vloer', zodat MuseScore ze even hoog zet (anders zakt het blokje bij de sleutel
 # lager dan de tekst boven de noten).
 
-BOX_PAD = 0.5            # binnenruimte van het kader van een oefenletter (spatiums)
-BOX_LINE = 0.2           # dikte van de kaderlijn
+BOX_PAD = 0.5            # binnenruimte van het kader van een oefenletter (spatiums; gemeten in MuseScore 4)
+BOX_LINE = 0.25          # dikte van de kaderlijn
 LABEL_GAP = 0.8          # ruimte tussen blokje en tekst
-HEADER_SP = 5.2          # sleutel aan het begin van een regel: van regelbegin tot de eerste noot (MuseScore 4)
-TIMESIG_SP = 2.4         # extra als er een maatsoort staat
+HEADER_SP = 3.9          # begin van een regel: linkerkant blokje tot de eerste noot (gemeten in MuseScore 4)
+TIMESIG_SP = 2.6         # extra als er een maatsoort staat
 FLOOR_PT = 2             # lettergrootte van de harde spaties van de vloer
 NBSP_EM = 0.25           # breedte van een harde spatie (em)
-STAFFTEXT_RE = re.compile(r"[ \t]*<(StaffText|RehearsalMark)(?: [^>]*)?>(?:(?!</\1>).)*?</\1>\n?", re.S)
+# SystemText: MuseScore 4 maakt van een tekst met "swing" erin bij het inlezen een swing-tekst
+STAFFTEXT_RE = re.compile(r"[ \t]*<(StaffText|SystemText|RehearsalMark)(?: [^>]*)?>(?:(?!</\1>).)*?</\1>\n?", re.S)
 CHORDREST_RE = re.compile(r"[ \t]*<(Chord|Rest|MeasureRepeat|RepeatMeasure)\b")
 
 
@@ -260,7 +261,7 @@ def bold_width_sp(label, size_pt, sp_mm):
     em = size_pt * 0.3528 / sp_mm
     w = 0.0
     for ch in label:
-        w += 0.3 if ch == " " else 0.75 if ch.isupper() else 0.58
+        w += 0.3 if ch == " " else 0.7 if ch.isupper() else 0.55 if ch.isdigit() else 0.6   # Edwin vet, gemeten
     return w * em
 
 
@@ -290,15 +291,19 @@ def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
         t, blk = _plain(m.group(0)), m.group(0)
         if t == info["label"] and "label" not in found:
             found["label"] = blk
-        elif t == info["text"] and "text" not in found and blk.lstrip().startswith("<StaffText"):
+        elif t == info["text"] and "text" not in found and not blk.lstrip().startswith("<RehearsalMark"):
             found["text"] = blk
     if "text" not in found:
         return body, False
     for blk in found.values():
         body = body.replace(blk, "", 1)
-    head = re.match(r"[ \t]*<StaffText(?: [^>]*)?>", found["text"])
+    head = re.match(r"[ \t]*<(StaffText|SystemText)(?: [^>]*)?>", found["text"])
     rest = _REMOVE.sub("", found["text"][head.end():])
-    lab = head.group(0) + f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>' + rest
+    # onzichtbaar kader zo dik als dat van het blokje: dan staat de tekst op dezelfde regel als de naam erin
+    lab = head.group(0) + (f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>'
+                           f'<frameType>1</frameType><frameWidth>0</frameWidth>'
+                           f'<framePadding>{BOX_PAD + BOX_LINE}</framePadding>'
+                           '<frameFgColor r="0" g="0" b="0" a="0"/><frameBgColor r="255" g="255" b="255" a="0"/>') + rest
     if not lab.endswith("\n"):
         lab += "\n"
     box = found.get("label", "")
@@ -334,15 +339,11 @@ def plan_boxed(mscx, mpos, spos, boxed):
         idx = dmap[real] if real < len(dmap) else real
         if idx >= len(measures) or segs[idx] is None:
             continue
-        mx, my, _msx, msy, mp = measures[idx]
-        sp = sp_units or ((msy / 4.0) if msy > 0 else 250.0)
+        mx, my, _msx, _msy, mp = measures[idx]
         first = not any(p == mp and abs(y - my) < 1 and x < mx - 1 for (x, y, _, _, p) in measures)
-        if first:
-            from_mpos = (mx - segs[idx]) / sp
-            # MuseScore 3 rekent de sleutel tot de maat, MuseScore 4 niet: dan zelf schatten
-            bx = from_mpos + 0.6 if from_mpos < -3 else default_box_x(bodies.get(real, ""))
-        else:
-            bx = 0.0
+        # aan het begin van een regel: vaste afstand voor de eerste noot (de maatpositie van MuseScore 4 telt daar
+        # ook de instrumentnaam mee, dus die is hier niet bruikbaar)
+        bx = default_box_x(bodies.get(real, "")) if first else 0.0
         out[real] = (bx, bx + box_width_sp(info, spmm) + LABEL_GAP)
     return out
 

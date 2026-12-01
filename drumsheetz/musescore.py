@@ -269,6 +269,17 @@ def place_counts(ms, items, tmp, log=print):
                 if pb:
                     text, _ = CP.apply_boxed(text, pb, boxed)
                 pathlib.Path(it["mscx"]).write_text(text, encoding="utf-8")
+                if it.get("pdf"):                     # meetverslag: waar staan blokje en tekst (spatiums)
+                    dbg = pathlib.Path(it["pdf"]).parent.parent / "debug" / "blokjes"
+                    dbg.mkdir(parents=True, exist_ok=True)
+                    name = it.get("id", "nummer").replace("/", "_")
+                    (dbg / (name + ".json")).write_text(json.dumps(
+                        {str(k): {"blokje": v[0], "tekst": v[1], "label": boxed[k]["label"]} for k, v in (pb or {}).items()},
+                        indent=1), encoding="utf-8")
+                    shutil.copyfile(it["mscx"], dbg / (name + ".mscx"))
+                    for f in (mp, sp):
+                        if f.exists():
+                            shutil.copyfile(f, dbg / (name + f.suffix))
             if not info:
                 continue
             pl = CP.plan(text, mtext, stext, info, mode)
