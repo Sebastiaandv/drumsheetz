@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 GLYPH_HALF = 1.45        # halve breedte van het %-teken (repeat1Bar), in spatiums
 GAP = 0.35               # ruimte tussen %-teken en teller
-EDGE = 0.35              # minimaal vrij van de maatstreep
+EDGE = 0.0               # vrij van de maatstreep (de geschatte tekstbreedte is al ~0,4 spatium te ruim)
 LEAD = 1.0               # ruimte tussen sleutel/maatsoort en de eerste noot aan het begin van een regel
 Y_INSIDE = 2.55          # basislijn in de balk (spatiums onder de bovenste lijn): cijfers rond de middelste lijn
 Y_ABOVE = -1.0           # basislijn boven de balk
