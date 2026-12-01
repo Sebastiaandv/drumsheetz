@@ -96,16 +96,17 @@ def dedupe(hits):
     return tuple(sorted(d.values(), key=lambda h: (h.pos, -h.instr.staff_index, h.instr.code)))
 
 
-def merge_fill(groove, fill, start=None):
+def merge_fill(groove, fill, start=None, feet=None):
     """Fill over de groove: alles vanaf de eerste handslag van de fill komt uit de fill (of vanaf 'start',
     de tel uit 'vanaf:' in de fill; 0 = hele maat). Heeft de fill geen voeten, dan loopt de bassdrum/
-    hi-hat-voet van de groove door."""
+    hi-hat-voet van de groove door. feet=True: de fill heeft een (eventueel lege, 'BD: -') voetrij, dan bepaalt
+    de fill de voeten vanaf zijn begin."""
     if fill.meter != groove.meter or groove.rest:
         return fill
     hands = [h.pos for h in fill.hits if not h.is_foot and h.instr.code != "ST"]
     if start is None:
         start = min(hands) if hands else (min(h.pos for h in fill.hits) if fill.hits else groove.meter.length)
-    has_feet = any(h.is_foot for h in fill.hits)
+    has_feet = feet or any(h.is_foot for h in fill.hits)
     keep = [h for h in groove.hits if h.pos < start or (h.is_foot and not has_feet)]
     return Bar(groove.meter, dedupe(keep + list(fill.hits)))
 
@@ -225,7 +226,7 @@ class Arranger:
         if ph.get("feel_mode") and groove not in REST_NAMES and self.book.get(str(groove)):
             unit = len(feel_transform(self.book.compile(groove, meter), ph["feel_mode"]))
         if fills:
-            fbars, starts = [], []
+            fbars, starts, feet = [], [], []
             for f in fills:
                 try:
                     fb = self.book.compile(f, bars[-1].meter)
@@ -240,12 +241,15 @@ class Arranger:
                         st = _count_pos(str(tok).strip(), fb[0].meter)[0]
                     except NotationError as e:
                         raise self.err(f"fill '{f}': vanaf: {e.msg}", ph)
+                # een voetrij in de fill, ook een lege ('BD: -'): dan stopt de bassdrum van de groove
+                ft = bool(pat) and any(self._is_foot_row(k) for k in pat.rows)
                 fbars += fb
                 starts += [st] + [None] * (len(fb) - 1)        # 'vanaf' geldt voor de eerste maat van de fill
-            fbars, starts = fbars[-n:], starts[-n:]
+                feet += [ft] * len(fb)
+            fbars, starts, feet = fbars[-n:], starts[-n:], feet[-n:]
             for j, fb in enumerate(fbars):
                 idx = n - len(fbars) + j
-                bars[idx] = merge_fill(bars[idx], fb, starts[j])
+                bars[idx] = merge_fill(bars[idx], fb, starts[j], feet[j])
         if ph.get("pickup"):
             ph["_pickup_meter"] = bars[0].meter
             try:
@@ -257,6 +261,13 @@ class Arranger:
             code = ph["crash"] if isinstance(ph["crash"], str) else "CR"
             bars[0] = add_crash(bars[0], code, self.book.kit)
         return bars, unit, keys
+
+    def _is_foot_row(self, name):
+        try:
+            ins = self.book.instr(str(name))
+        except Exception:
+            return False
+        return bool(ins) and getattr(ins, "voice", 1) == 2
 
     def unit_len(self, groove, meter):
         if groove in REST_NAMES or not self.book.get(str(groove)):

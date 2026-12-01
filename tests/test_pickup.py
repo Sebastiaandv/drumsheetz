@@ -2,6 +2,7 @@
 import pathlib
 import sys
 import unittest
+from fractions import Fraction as Fr
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
@@ -79,6 +80,17 @@ class SilentPickupTest(unittest.TestCase):
 
 
 class FillStartTest(unittest.TestCase):
+    def test_empty_foot_row_stops_groove_kick(self):
+        from drumsheetz.library import builtin_book
+        base = ("titel: X\ngroove main:\n  HH: x-x-x-x-x-x-x-x-\n  BD: x--x---xx--x---x\n"
+                "fill f3:\n  vanaf: 3e\n  SD: 3&:z 4 4e\n%s\n[C]\n  2 main fill f3\n")
+        def kicks(extra):
+            song, book, _ = parse_text(base % extra, "x.drum", builtin_book())
+            bar = arrange(song, book).measures[-1].bar
+            return sorted(h.pos for h in bar.hits if h.instr.code == "BD")
+        self.assertIn(Fr(15, 4), kicks(""))                     # zonder voetrij loopt de bassdrum door
+        self.assertEqual(kicks("  BD: -"), [0, Fr(3, 4), Fr(7, 4), 2])   # met 'BD: -' stopt hij vanaf 3e
+
     def test_vanaf_takes_the_whole_bar(self):
         text = ("titel: F\ngroove g:\n  RD: *8\n  BD: 1 3\nfill k:\n  vanaf: 1\n  BD: 2 3 4\nfill k2:\n  BD: 2 3 4\n"
                 "[A] 2 g fill k\n[B] 2 g fill k2\n")

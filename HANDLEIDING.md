@@ -710,6 +710,16 @@ fill mijnfill:
 
 - Heeft de fill **geen voeten** (`BD`, `HF`, …), dan loopt de bassdrum van de groove gewoon door.
 - Heeft de fill wél een `BD`-rij, dan bepaalt de fill de bassdrum vanaf het begin van de fill.
+- **Bassdrum stil tijdens de fill:** zet een lege rij `BD: -` in de fill. Dan stopt de bassdrum van de groove
+  vanaf het begin van de fill (of vanaf `vanaf:`), zonder dat de fill zelf bassdrum speelt.
+
+```
+fill f3:
+  vanaf: 3e
+  T1: 4&
+  SD: 3&:z 4 4e
+  BD: -                          geen bassdrum van de groove meer vanaf 3e
+```
 - Begint de fill op tel 1, dan is de hele maat fill (bv. `tomfull`).
 - **De hele maat overnemen**, ook als de fill later begint: zet `vanaf: 1` in de fill. Dan speelt de groove
   in die maat niets meer (ook niet op tel 1). Met `vanaf: 3` neemt de fill het over vanaf tel 3, ook als zijn
