@@ -128,31 +128,25 @@ class BoxedTextTest(unittest.TestCase):
     def test_text_after_section_box(self):
         from drumsheetz.library import builtin_book
         from drumsheetz import countplace as CP
-        text = ('titel: E\n[Intro] 1 rock\n[Ending] "Herhalen tot stop" klein\n'
+        text = ('titel: E\n[Intro] 1 rock\n[Ending] "Herhalen tot stop"\n'
                 '  1 rock "Basic groove" crash\n')
         song, book, _ = parse_text(text, "e.drum", builtin_book())
         xml, off = to_musicxml(arrange(song, book))
-        self.assertIn('font-weight="bold" font-size="10">Ending</words>', xml)
+        self.assertIn('<rehearsal enclosure="rectangle" font-size="12.5">Ending</rehearsal>', xml)   # gewoon blokje, zoals [A]
         self.assertEqual([v["label"] for v in off.boxed.values()], ["Ending"])
-        self.assertIn("<rehearsal", xml)          # Intro zonder tekst blijft een gewoon blokje
-        body = ("<StaffText>\n<text><b>Ending</b></text>\n</StaffText>\n"
-                "<StaffText>\n<text><i>Herhalen tot stop</i></text>\n</StaffText>\n<Chord>\n</Chord>\n")
-        out, ok = CP.style_boxed(body, {"label": "Ending", "text": "Herhalen tot stop"}, 0.0, 5.0)
+        body = ("<StaffText>\n<text><i>Basic groove</i></text>\n</StaffText>\n"
+                "<StaffText>\n<text><i>Herhalen tot stop</i></text>\n</StaffText>\n"
+                "<RehearsalMark>\n<text>Ending</text>\n</RehearsalMark>\n<Chord>\n</Chord>\n")
+        info = {"label": "Ending", "text": "Herhalen tot stop", "block": 12.5, "size": 10}
+        out, ok = CP.style_boxed(body, info, -5.0, 3.0)
         self.assertTrue(ok)
-        self.assertIn("<frameWidth>0.12</frameWidth>", out)
-        self.assertIn('<offset x="5.0" y="-2"/>', out)
-        self.assertLess(out.index("Ending"), out.index("Herhalen"))
-        self.assertLess(out.index("Herhalen"), out.index("<Chord>"))
-        # MuseScore 4 maakt van een losse vette letter zelf een oefenletter
-        body = ("<RehearsalMark>\n<text><b>D</b></text>\n</RehearsalMark>\n"
-                "<StaffText>\n<text><i>Piano</i></text>\n</StaffText>\n<Chord>\n</Chord>\n")
-        out, ok = CP.style_boxed(body, {"label": "D", "text": "Piano"}, 0.0, 5.0)
-        self.assertTrue(ok)
-        self.assertNotIn("RehearsalMark", out)
-        self.assertEqual(out.count("<StaffText>"), 3)        # blokje, tekst en de onzichtbare vloer
-        self.assertEqual(out.count("</StaffText>"), 3)
-        again, _ = CP.style_boxed(out, {"label": "D", "text": "Piano"}, 0.0, 5.0)
+        self.assertIn("<RehearsalMark>\n<text>Ending</text>\n</RehearsalMark>", out)   # blokje onveranderd
+        self.assertIn('<offset x="3.0" y="-2"/>', out)
+        self.assertLess(out.index("Basic groove"), out.index("Herhalen"))
+        self.assertLess(out.index("Herhalen"), out.index("<RehearsalMark>"))
+        again, _ = CP.style_boxed(out, info, -5.0, 3.0)
         self.assertEqual(again.count("&#160;<"), 1)                # de vloer wordt niet verdubbeld
+        self.assertEqual(again.count("<StaffText>"), 3)
 
 
 if __name__ == "__main__":

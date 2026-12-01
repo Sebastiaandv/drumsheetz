@@ -170,7 +170,8 @@ def patch_mscx(path, offsets, min_system_distance="12"):
             placed[0] += n
         if idx[0] in boxed:                    # blokje met tekst erachter (voorlopig; place_counts zet het goed)
             info = boxed[idx[0]]
-            body, _ = CP.style_boxed(body, info, 0.0, CP.box_width_sp(info, spmm) + CP.LABEL_GAP, spmm)
+            bx = CP.default_box_x(body)
+            body, _ = CP.style_boxed(body, info, bx, bx + CP.box_width_sp(info, spmm) + CP.LABEL_GAP, spmm)
         return body
 
     try:

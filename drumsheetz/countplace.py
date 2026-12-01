@@ -233,16 +233,18 @@ def debug_report(placements, mode):
 
 
 # ---------------------------------------------------------------------------
-# Blokje met tekst erachter ('[Ending] "Herhalen tot ..."'): het blokje wordt een tekst met kader, en de tekst
-# staat er direct achter, op dezelfde hoogte. Beide hangen aan hetzelfde punt (het eerste segment van de maat),
-# dus hun onderlinge afstand ligt vast; waar het blokje begint komt uit de maatposities.
+# Blokje met tekst erachter ('[Ending] "Herhalen tot ..."'): het blokje blijft een gewone oefenletter (precies
+# zoals [A] en [B]); alleen de tekst wordt verschoven, zodat hij direct rechts naast het blokje staat. Onder
+# beide komt een onzichtbare 'vloer', zodat MuseScore ze even hoog zet (anders zakt het blokje bij de sleutel
+# lager dan de tekst boven de noten).
 
-BOX_PAD = 0.4            # binnenruimte van het kader (spatiums)
-BOX_LINE = 0.12          # dikte van de kaderlijn
+BOX_PAD = 0.5            # binnenruimte van het kader van een oefenletter (spatiums)
+BOX_LINE = 0.2           # dikte van de kaderlijn
 LABEL_GAP = 0.8          # ruimte tussen blokje en tekst
-FLOOR_PT = 2             # onzichtbare 'vloer' onder blokje + tekst (lettergrootte van de harde spaties)
+HEADER_SP = 5.2          # sleutel aan het begin van een regel: van regelbegin tot de eerste noot (MuseScore 4)
+TIMESIG_SP = 2.4         # extra als er een maatsoort staat
+FLOOR_PT = 2             # lettergrootte van de harde spaties van de vloer
 NBSP_EM = 0.25           # breedte van een harde spatie (em)
-# MuseScore 4 maakt van een losse vette letter ("D") bij het importeren zelf een oefenletter: die ook meenemen
 STAFFTEXT_RE = re.compile(r"[ \t]*<(StaffText|RehearsalMark)(?: [^>]*)?>(?:(?!</\1>).)*?</\1>\n?", re.S)
 CHORDREST_RE = re.compile(r"[ \t]*<(Chord|Rest|MeasureRepeat|RepeatMeasure)\b")
 
@@ -254,11 +256,11 @@ def _plain(block):
 
 
 def bold_width_sp(label, size_pt, sp_mm):
-    """Geschatte breedte van vette tekst (het label in het blokje), in spatiums."""
+    """Geschatte breedte van vette tekst (de naam in het blokje), in spatiums."""
     em = size_pt * 0.3528 / sp_mm
     w = 0.0
     for ch in label:
-        w += 0.3 if ch == " " else 0.75 if ch.isupper() else 0.58 if ch.isdigit() else 0.58
+        w += 0.3 if ch == " " else 0.75 if ch.isupper() else 0.58
     return w * em
 
 
@@ -271,9 +273,6 @@ def _is_floor(block):
 
 
 def floor_text(width_sp, x, sp_mm):
-    """Onzichtbare, platte tekst (harde spaties) onder het blokje en de tekst samen. MuseScore zet elke tekst
-    los zo laag mogelijk; aan het begin van een regel is het onder het blokje (bij de sleutel) lager dan onder de
-    tekst (boven de noten), dan komen ze op verschillende hoogtes. Op deze vloer liggen ze allebei even hoog."""
     step = NBSP_EM * FLOOR_PT * 0.3528 / sp_mm
     n = max(1, int(width_sp / step) + 1)
     return (f'<StaffText><autoplace>1</autoplace><offset x="{round(x, 2)}" y="-2"/>'
@@ -281,52 +280,46 @@ def floor_text(width_sp, x, sp_mm):
 
 
 def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
-    """Het label en de tekst in deze maat vinden, opmaken (kader / onzichtbaar kader met dezelfde rand) en als
-    laatste teksten van de maat zetten (op een onzichtbare vloer), zodat MuseScore ze samen boven de andere
-    teksten plaatst, op dezelfde hoogte."""
-    found = {}
-    for m in STAFFTEXT_RE.finditer(body):
+    """In deze maat: de tekst achter het blokje naar label_x schuiven (spatiums vanaf het eerste segment), een
+    vloer eronder leggen en het blokje en de tekst als laatste zetten. Het blokje zelf blijft ongewijzigd."""
+    for m in list(STAFFTEXT_RE.finditer(body)):
         if _is_floor(m.group(0)):
             body = body.replace(m.group(0), "", 1)
+    found = {}
     for m in STAFFTEXT_RE.finditer(body):
-        t = _plain(m.group(0))
+        t, blk = _plain(m.group(0)), m.group(0)
         if t == info["label"] and "label" not in found:
-            found["label"] = m.group(0)
-        elif t == info["text"] and "text" not in found:
-            found["text"] = m.group(0)
-    if len(found) < 2:
+            found["label"] = blk
+        elif t == info["text"] and "text" not in found and blk.lstrip().startswith("<StaffText"):
+            found["text"] = blk
+    if "text" not in found:
         return body, False
     for blk in found.values():
         body = body.replace(blk, "", 1)
-
-    def restyle(blk, style):
-        head = re.match(r"([ \t]*)<(StaffText|RehearsalMark)(?: [^>]*)?>", blk)
-        rest = _REMOVE.sub("", blk[head.end():])
-        rest = re.sub(r"\s*<style>[^<]*</style>", "", rest).replace("</RehearsalMark>", "</StaffText>")
-        return head.group(1) + "<StaffText>" + style + rest
-
-    box = restyle(found["label"], f'<autoplace>1</autoplace><offset x="{round(box_x, 2)}" y="-2"/>'
-                                  f'<frameType>1</frameType><frameWidth>{BOX_LINE}</frameWidth>'
-                                  f'<framePadding>{BOX_PAD}</framePadding><frameRound>0</frameRound>')
-    lab = restyle(found["text"], f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>'
-                                 f'<frameType>1</frameType><frameWidth>0</frameWidth>'
-                                 f'<framePadding>{BOX_PAD + BOX_LINE}</framePadding>'
-                                 '<frameFgColor r="0" g="0" b="0" a="0"/><frameBgColor r="255" g="255" b="255" a="0"/>')
-    m = CHORDREST_RE.search(body)
-    at = m.start() if m else len(body)
-    if not box.endswith("\n"):
-        box += "\n"
+    head = re.match(r"[ \t]*<StaffText(?: [^>]*)?>", found["text"])
+    rest = _REMOVE.sub("", found["text"][head.end():])
+    lab = head.group(0) + f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>' + rest
     if not lab.endswith("\n"):
         lab += "\n"
-    edge = BOX_PAD + BOX_LINE
-    width = (label_x - box_x) + text_width_sp(len(info["text"]), float(info.get("size") or 10), sp_mm) + 2 * edge
-    floor = floor_text(width, box_x - edge, sp_mm)
-    return body[:at] + floor + box + lab + body[at:], True
+    box = found.get("label", "")
+    if box and not box.endswith("\n"):
+        box += "\n"
+    width = (label_x - box_x) + text_width_sp(len(info["text"]), float(info.get("size") or 10), sp_mm) + 0.5
+    floor = floor_text(width, box_x - 0.2, sp_mm)
+    m = CHORDREST_RE.search(body)
+    at = m.start() if m else len(body)
+    return body[:at] + floor + lab + box + body[at:], True
+
+
+def default_box_x(body):
+    """Waar MuseScore het blokje zet als de maat aan het begin van een regel staat, vanaf de eerste noot."""
+    return -(HEADER_SP + (TIMESIG_SP if "<TimeSig>" in body else 0.0))
 
 
 def plan_boxed(mscx, mpos, spos, boxed):
-    """Per maat met een blokje+tekst: (x van het blokje, x van de tekst) in spatiums vanaf het eerste segment.
-    Het blokje begint aan het begin van de maat (aan het begin van een regel: bij de sleutel, zoals altijd)."""
+    """Per maat met een blokje+tekst: (linkerkant van het blokje, x van de tekst) in spatiums vanaf het eerste
+    segment. Aan het begin van een regel staat het blokje aan het begin van de regel (bij de sleutel), midden in een
+    regel boven de eerste noot."""
     measures, segments = parse_positions(mpos), parse_positions(spos)
     if not measures or not segments:
         return None
@@ -334,6 +327,8 @@ def plan_boxed(mscx, mpos, spos, boxed):
     spmm = spatium_mm(mscx)
     sp_units, _ = units_per_spatium(measures, spmm)
     dmap = display_map(mscx) or []
+    bodies = {}
+    edit_measures(mscx, lambda i, b: bodies.setdefault(i, b))
     out = {}
     for real, info in boxed.items():
         idx = dmap[real] if real < len(dmap) else real
@@ -342,7 +337,12 @@ def plan_boxed(mscx, mpos, spos, boxed):
         mx, my, _msx, msy, mp = measures[idx]
         sp = sp_units or ((msy / 4.0) if msy > 0 else 250.0)
         first = not any(p == mp and abs(y - my) < 1 and x < mx - 1 for (x, y, _, _, p) in measures)
-        bx = (mx + (0 if first else 0.3 * sp) - segs[idx]) / sp
+        if first:
+            from_mpos = (mx - segs[idx]) / sp
+            # MuseScore 3 rekent de sleutel tot de maat, MuseScore 4 niet: dan zelf schatten
+            bx = from_mpos + 0.6 if from_mpos < -3 else default_box_x(bodies.get(real, ""))
+        else:
+            bx = 0.0
         out[real] = (bx, bx + box_width_sp(info, spmm) + LABEL_GAP)
     return out
 

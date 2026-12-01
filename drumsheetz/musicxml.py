@@ -222,9 +222,11 @@ class Writer:
                 size_attr = ' font-size="%s"' % fs if fs else ""
                 out.append(self.direction(f'<rehearsal enclosure="rectangle"{size_attr}>{esc(item[1])}</rehearsal>'))
             elif k == "boxed":
-                bs = self.block_size(item[2]) or self.BLOCK_DEFAULT
+                fs = self.block_size(item[2])
+                bs = fs or self.BLOCK_DEFAULT
                 ts = self.size_of(item[2], "text_size")
-                out.append(self.direction(f'<words font-weight="bold" font-size="{bs}">{esc(item[1])}</words>'))
+                size_attr = ' font-size="%s"' % fs if fs else ""     # precies zoals een gewoon blokje
+                out.append(self.direction(f'<rehearsal enclosure="rectangle"{size_attr}>{esc(item[1])}</rehearsal>'))
                 out.append(self.words(item[3], size=ts))
                 self.boxed[self._idx] = {"label": item[1], "text": item[3], "block": bs, "size": ts or 10}
             elif k == "words":
