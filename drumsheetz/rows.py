@@ -209,9 +209,19 @@ def parse_count_bar(text, meter, sticking=False):
             else:
                 trip = what.endswith("t")
                 v = what[:-1] if trip else what
-                if v not in VALUES:
-                    raise NotationError(f"'*{what}' niet begrepen: gebruik *4, *8, *16, *32, *8t, *16t, *&, *e, *a")
-                step = VALUES[v] * (Fr(2, 3) if trip else 1)
+                if v in VALUES:
+                    step = VALUES[v] * (Fr(2, 3) if trip else 1)
+                elif v.isdigit() and not trip and int(v) > 0 and \
+                        ((meter.length / int(v)).denominator & ((meter.length / int(v)).denominator - 1)) == 0:
+                    # '*6' in 6/8 = 6 slagen per maat (= achtsten), '*12' in 12/8 = 12 per maat, '*3' in 3/4 ...
+                    step = meter.length / int(v)
+                else:
+                    per = {8: "achtsten", 16: "zestienden", 4: "kwarten"}
+                    eg = ", ".join(f"*{d} = {int(meter.length / VALUES[str(d)])} {per[d]}" for d in (8, 16, 4)
+                                   if (meter.length / VALUES[str(d)]).denominator == 1)
+                    raise NotationError(f"'*{what}' niet begrepen. In {meter.num}/{meter.den}: {eg} per maat; "
+                                        f"of '*N' met N slagen per maat (bv. *{meter.num}). "
+                                        "Ook: *8t, *16t (triolen), *&, *e, *a")
                 p = start
                 while p < end:
                     positions.append(p)

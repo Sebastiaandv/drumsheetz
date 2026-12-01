@@ -41,5 +41,17 @@ class RestTest(unittest.TestCase):
         self.assertEqual(seq("2/2", 0), "n2 r2")
 
 
+class StarTest(unittest.TestCase):
+    def test_star_n_per_bar(self):
+        from drumsheetz.rows import NotationError, parse_count_bar
+        pos = lambda t, m: [p for p, _ in parse_count_bar(t, parse_meter(m))]   # noqa: E731
+        self.assertEqual(pos("*6", "6/8"), pos("*8", "6/8"))
+        self.assertEqual(len(pos("*12", "6/8")), 12)
+        self.assertEqual(pos("*12", "12/8"), pos("*8", "12/8"))
+        with self.assertRaises(NotationError) as cm:
+            pos("*5", "6/8")
+        self.assertIn("In 6/8", cm.exception.msg)
+
+
 if __name__ == "__main__":
     unittest.main()

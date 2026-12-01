@@ -479,6 +479,7 @@ tel je 1 t/m 6, en is `2&` de 16de na de tweede achtste).
 | `*32` | alle 32sten |
 | `*8t` | alle 8ste triolen |
 | `*16t` | alle 16de triolen |
+| `*6`, `*12`, `*3`, … | zoveel slagen per maat, gelijk verdeeld: in 6/8 is `*6` elke achtste (= `*8`) en `*12` elke zestiende; in 12/8 is `*12` elke achtste |
 | `*&` | alle "en"-tellen (offbeats) |
 | `*e`, `*a` | alle e's, alle a's |
 | `*t`, `*l` | alle 2e of 3e triool-noten |
