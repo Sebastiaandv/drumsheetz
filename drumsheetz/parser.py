@@ -61,7 +61,7 @@ HEADER_KEYS = {
     "album": "album",
 }
 
-PATTERN_OPTS = {"maten": "bars", "bars": "bars", "maat": "meter", "meter": "meter",
+PATTERN_OPTS = {"maten": "bars", "bars": "bars", "maat": "meter", "meter": "meter", "vanaf": "start", "start": "start",
                 "basis": "base", "base": "base", "info": "doc", "uitleg": "doc", "doc": "doc"}
 
 DYNAMICS = {"pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff",

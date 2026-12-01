@@ -710,10 +710,30 @@ fill mijnfill:
 - Heeft de fill **geen voeten** (`BD`, `HF`, …), dan loopt de bassdrum van de groove gewoon door.
 - Heeft de fill wél een `BD`-rij, dan bepaalt de fill de bassdrum vanaf het begin van de fill.
 - Begint de fill op tel 1, dan is de hele maat fill (bv. `tomfull`).
+- **De hele maat overnemen**, ook als de fill later begint: zet `vanaf: 1` in de fill. Dan speelt de groove
+  in die maat niets meer (ook niet op tel 1). Met `vanaf: 3` neemt de fill het over vanaf tel 3, ook als zijn
+  eerste slag later komt.
+
+```
+fill kicks:
+  vanaf: 1                       hele maat fill: rust op 1, bassdrum op 2, 3 en 4
+  BD: 2 3 4
+```
 - Twee fills achter elkaar: `fill opbouw,tomfull` (voorlaatste en laatste maat).
 - Een fill van 2 maten (`maten: 2`) vult vanzelf de laatste twee maten.
 
 Op het blad zie je dus: groove — % N× — fill. Precies zoals de oude sheets.
+
+**Crescendo (of iets anders) alleen op de fill:** een optie geldt voor de hele regel. Zet de fillmaat dus op een
+eigen regel:
+
+```
+[Couplet 1] "Soft RD & HH play" klein
+  7 cymbalswing
+  1 cymbalswing fill kicks <       vork alleen onder de fillmaat
+```
+
+Op het blad blijft het gewoon één groove met % 6× en daarna de fill.
 
 ### 4.13 Dynamiek en crescendo
 

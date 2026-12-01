@@ -96,13 +96,15 @@ def dedupe(hits):
     return tuple(sorted(d.values(), key=lambda h: (h.pos, -h.instr.staff_index, h.instr.code)))
 
 
-def merge_fill(groove, fill):
-    """Fill over de groove: alles vanaf de eerste handslag van de fill komt uit de fill.
-    Heeft de fill geen voeten, dan loopt de bassdrum/hi-hat-voet van de groove door."""
+def merge_fill(groove, fill, start=None):
+    """Fill over de groove: alles vanaf de eerste handslag van de fill komt uit de fill (of vanaf 'start',
+    de tel uit 'vanaf:' in de fill; 0 = hele maat). Heeft de fill geen voeten, dan loopt de bassdrum/
+    hi-hat-voet van de groove door."""
     if fill.meter != groove.meter or groove.rest:
         return fill
     hands = [h.pos for h in fill.hits if not h.is_foot and h.instr.code != "ST"]
-    start = min(hands) if hands else (min(h.pos for h in fill.hits) if fill.hits else groove.meter.length)
+    if start is None:
+        start = min(hands) if hands else (min(h.pos for h in fill.hits) if fill.hits else groove.meter.length)
     has_feet = any(h.is_foot for h in fill.hits)
     keep = [h for h in groove.hits if h.pos < start or (h.is_foot and not has_feet)]
     return Bar(groove.meter, dedupe(keep + list(fill.hits)))
@@ -223,16 +225,27 @@ class Arranger:
         if ph.get("feel_mode") and groove not in REST_NAMES and self.book.get(str(groove)):
             unit = len(feel_transform(self.book.compile(groove, meter), ph["feel_mode"]))
         if fills:
-            fbars = []
+            fbars, starts = [], []
             for f in fills:
                 try:
-                    fbars += self.book.compile(f, bars[-1].meter)
+                    fb = self.book.compile(f, bars[-1].meter)
                 except NotationError as e:
                     raise self.err(e.msg, ph) if e.line is None else e
-            fbars = fbars[-n:]
+                pat = self.book.get(str(f))
+                tok = getattr(pat, "start", None) if pat else None
+                st = None
+                if tok:
+                    from .rows import _count_pos
+                    try:
+                        st = _count_pos(str(tok).strip(), fb[0].meter)[0]
+                    except NotationError as e:
+                        raise self.err(f"fill '{f}': vanaf: {e.msg}", ph)
+                fbars += fb
+                starts += [st] + [None] * (len(fb) - 1)        # 'vanaf' geldt voor de eerste maat van de fill
+            fbars, starts = fbars[-n:], starts[-n:]
             for j, fb in enumerate(fbars):
                 idx = n - len(fbars) + j
-                bars[idx] = merge_fill(bars[idx], fb)
+                bars[idx] = merge_fill(bars[idx], fb, starts[j])
         if ph.get("pickup"):
             ph["_pickup_meter"] = bars[0].meter
             try:

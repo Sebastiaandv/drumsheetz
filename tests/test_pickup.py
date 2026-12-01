@@ -78,6 +78,18 @@ class SilentPickupTest(unittest.TestCase):
         self.assertNotIn('measure="yes"', first)
 
 
+class FillStartTest(unittest.TestCase):
+    def test_vanaf_takes_the_whole_bar(self):
+        text = ("titel: F\ngroove g:\n  RD: *8\n  BD: 1 3\nfill k:\n  vanaf: 1\n  BD: 2 3 4\nfill k2:\n  BD: 2 3 4\n"
+                "[A] 2 g fill k\n[B] 2 g fill k2\n")
+        song, book, _ = parse_text(text, "f.drum")
+        sc = arrange(song, book)
+        fa = [m for m in sc.measures if m.section == "A"][-1]
+        fb = [m for m in sc.measures if m.section == "B"][-1]
+        self.assertEqual(sorted(str(h.pos) for h in fa.bar.hits), ["1", "2", "3"])          # alleen BD 2 3 4
+        self.assertTrue(any(h.instr.code == "RD" and h.pos == 0 for h in fb.bar.hits))   # zonder vanaf: groove op tel 1
+
+
 class BrushTest(unittest.TestCase):
     def test_brush_patterns_and_text(self):
         text = "titel: B\n[A] 2 brushballad brushes\n[B] 2 brushswing fill brushfill\n[C] 2 brushbossa\n[D] 1 brushwals\n[E] 1 rock stokken\n"

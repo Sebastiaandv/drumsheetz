@@ -46,6 +46,7 @@ class Pattern:
     file: str = None
     doc: str = ""
     kind: str = "groove"     # groove of fill (alleen informatief)
+    start: str = None        # fill: vanaf welke tel hij de maat overneemt ('1' = hele maat); anders vanaf zijn eerste slag
     row_lines: dict = field(default_factory=dict)   # rijnaam -> regelnummer in het bestand
 
 
