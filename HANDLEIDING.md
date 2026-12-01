@@ -361,8 +361,8 @@ Extra regels in een patroon:
 |---|---|---|---|---|
 | `BD` | bassdrum | 1e vak (F4) | normaal | `KICK`, `BASS`, `K` |
 | `BD2` | bassdrum 2 / linkervoet dubbele pedaal | onderste lijn (E4) | normaal | `KICK2` |
-| `HF` | hi-hat met de voet | onder de balk (D4) | kruis | `HP`, `HHF`, `PEDAL`, `VOET` |
-| `HS` | hi-hat voet-splash | onder de balk (D4) | kruis + rondje | `HHS` |
+| `HF` | hi-hat met de voet: `x` dicht, `X` dicht met accent, `o` voet-splash, `O` voet-splash met accent | onder de balk (D4) | kruis (splash: kruis + rondje) | `HP`, `HHF`, `PEDAL`, `VOET` |
+| `HS` | voet-splash (oude schrijfwijze; liever `HF` met `o`) | onder de balk (D4) | kruis + rondje | `HHS` |
 | `SD` | snare | 3e vak (C5) | normaal | `S`, `SN`, `SNARE` |
 | `XS` | cross stick / side stick | 3e vak (C5) | kruis | `CS`, `RS`, `SS`, `SIDESTICK` |
 | `RIM` | rimshot | 3e vak (C5) | omcirkeld kruis | `RIMSHOT` |
@@ -1698,7 +1698,7 @@ x slag   X accent   ^ marcato   g ghost   f/F flam   d/D drag   r ruff   z/Z buz
 o/O open   h half open   + dicht   c cross stick   @ rimshot   b/B bell   k/K choke   - rust
 
 # ---------- instrumenten ----------
-BD BD2 HF HS | SD XS RIM CL | T1 T2 T3 FT FT2 | HH HO RD RB CR CR2 SP CH STK
+BD BD2 HF (x X o O) | SD XS RIM CL | T1 T2 T3 FT FT2 | HH HO RD RB CR CR2 SP CH STK
 CB TAMB TRI SHK CLV WB WBL AGH AGL CGH CGL BGH BGL TBH TBL | CK SL | ST
 
 # ---------- opbouw ----------

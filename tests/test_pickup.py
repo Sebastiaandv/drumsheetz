@@ -80,6 +80,14 @@ class SilentPickupTest(unittest.TestCase):
 
 
 class FillStartTest(unittest.TestCase):
+    def test_hihat_foot_x_X_o_O(self):
+        from drumsheetz.library import builtin_book
+        song, book, _ = parse_text("titel: X\ngroove v:\n  HF: x-X-o-O-\n[A] 1 v\n", "x.drum", builtin_book())
+        hits = sorted(arrange(song, book).measures[0].bar.hits, key=lambda h: h.pos)
+        self.assertEqual([(h.instr.code, ">" in h.mods) for h in hits],
+                         [("HF", False), ("HF", True), ("HS", False), ("HS", True)])
+        self.assertTrue(all(h.is_foot for h in hits))
+
     def test_empty_foot_row_stops_groove_kick(self):
         from drumsheetz.library import builtin_book
         base = ("titel: X\ngroove main:\n  HH: x-x-x-x-x-x-x-x-\n  BD: x--x---xx--x---x\n"
