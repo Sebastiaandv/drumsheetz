@@ -80,6 +80,17 @@ class SilentPickupTest(unittest.TestCase):
 
 
 class FillStartTest(unittest.TestCase):
+    def test_open_hihat_and_foot_splash_get_their_own_sound_number(self):
+        import re
+        from drumsheetz.library import builtin_book
+        t = "titel: X\ngroove a:\n  HH: x-o-x-o-\n  HF: x-o-x-o-\n[A] 1 a\n"
+        song, book, _ = parse_text(t, "x.drum", builtin_book())
+        xml, _ = to_musicxml(arrange(song, book))
+        names = re.findall(r"<instrument-name>([^<]*)</instrument-name>", xml)
+        pitch = dict(zip(names, re.findall(r"<midi-unpitched>(\d+)", xml)))
+        self.assertNotEqual(pitch["hi-hat open"], pitch["hi-hat voet-splash"])
+        self.assertEqual(pitch["hi-hat voet-splash"], pitch["hi-hat met de voet (dicht)"])
+
     def test_hihat_foot_x_X_o_O(self):
         from drumsheetz.library import builtin_book
         song, book, _ = parse_text("titel: X\ngroove v:\n  HF: x-X-o-O-\n[A] 1 v\n", "x.drum", builtin_book())

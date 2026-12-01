@@ -18,6 +18,9 @@ def esc(s):
     return escape(str(s))
 
 
+LATE_PITCH = ("HS", "STK", "SW")      # bij een gedeeld geluid wijken deze uit
+PREFER_PITCH = {"HS": 44}             # voet-splash: geluid van het hi-hat-pedaal (staat op dezelfde plek)
+
 class Writer:
     def __init__(self, score, config=None):
         self.score = score
@@ -64,12 +67,25 @@ class Writer:
                 if h.instr.code != "ST":
                     used.setdefault(h.instr.code, h.instr)
         self.instr_ids = {}
+        self.xml_pitch = {}
         n = 0
-        midi_used = set()
-        for code, ins in used.items():
+        # MuseScore 4 koppelt elk MIDI-geluid aan één plek op de balk. Delen twee instrumenten een geluid (voet-
+        # splash en open hi-hat: 46), dan staat de één op de plek van de ander. Elk instrument krijgt hier dus een
+        # eigen nummer; de voet-splash dat van het hi-hat-pedaal (zelfde plek, zelfde kop).
+        place = {}
+        for code, ins in sorted(used.items(), key=lambda kv: kv[0] in LATE_PITCH):
             n += 1
             self.instr_ids[code] = (f"P1-I{n}", ins)
-            midi_used.add(ins.midi)
+            p, key = ins.midi, (ins.step, ins.octave, ins.head)
+            if p and place.get(p, key) != key:
+                pref = PREFER_PITCH.get(code)
+                if pref and place.get(pref, key) == key:
+                    p = pref
+                else:
+                    p = next(q for q in range(82, 128) if q not in place)
+            if p:
+                place[p] = key
+            self.xml_pitch[code] = p
 
         self.header()
         self.w('<part id="P1">')
@@ -135,7 +151,7 @@ class Writer:
         for code, (iid, ins) in self.instr_ids.items():
             if ins.midi:
                 parts.append(f'<midi-instrument id="{iid}"><midi-channel>10</midi-channel>'
-                             f'<midi-unpitched>{ins.midi + 1}</midi-unpitched></midi-instrument>')
+                             f'<midi-unpitched>{self.xml_pitch.get(code, ins.midi) + 1}</midi-unpitched></midi-instrument>')
         parts.append("</score-part></part-list>")
         self.w("".join(parts))
 
