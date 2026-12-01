@@ -238,11 +238,12 @@ def debug_report(placements, mode):
 # beide komt een onzichtbare 'vloer', zodat MuseScore ze even hoog zet (anders zakt het blokje bij de sleutel
 # lager dan de tekst boven de noten).
 
-BOX_PAD = 0.5            # binnenruimte van het kader van een oefenletter (spatiums; gemeten in MuseScore 4)
+BOX_PAD = 0.65           # binnenruimte van het kader van een oefenletter (spatiums; gemeten in MuseScore 4)
 BOX_LINE = 0.25          # dikte van de kaderlijn
-LABEL_GAP = 0.8          # ruimte tussen blokje en tekst
-HEADER_SP = 3.9          # begin van een regel: linkerkant blokje tot de eerste noot (gemeten in MuseScore 4)
-TIMESIG_SP = 2.6         # extra als er een maatsoort staat
+LABEL_GAP = 1.0          # ruimte tussen blokje en tekst
+BOX_CENTER_SP = 2.5      # MuseScore 4 centreert het blokje: aan het begin van een regel 2,5 spatium voor de eerste
+                         # noot (gemeten in 70 blokjes; een breed blokje steekt dus naar links uit)
+TIMESIG_SP = 2.5         # extra als er een maatsoort staat
 FLOOR_PT = 2             # lettergrootte van de harde spaties van de vloer
 NBSP_EM = 0.25           # breedte van een harde spatie (em)
 # SystemText: MuseScore 4 maakt van een tekst met "swing" erin bij het inlezen een swing-tekst
@@ -256,12 +257,17 @@ def _plain(block):
     return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else ""
 
 
+# breedte per teken in em, vet (Edwin, MuseScore 4), gemeten aan echte blokjes
+_NARROW, _WIDE = set("iljtfrI1"), set("mwMW")
+
+
 def bold_width_sp(label, size_pt, sp_mm):
     """Geschatte breedte van vette tekst (de naam in het blokje), in spatiums."""
     em = size_pt * 0.3528 / sp_mm
     w = 0.0
     for ch in label:
-        w += 0.3 if ch == " " else 0.7 if ch.isupper() else 0.55 if ch.isdigit() else 0.6   # Edwin vet, gemeten
+        w += (0.3 if ch == " " else 0.4 if ch in _NARROW else 1.05 if ch in _WIDE else
+              0.55 if ch.isupper() or ch.isdigit() else 0.62)
     return w * em
 
 
@@ -316,9 +322,11 @@ def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
     return body[:at] + floor + lab + box + body[at:], True
 
 
-def default_box_x(body):
-    """Waar MuseScore het blokje zet als de maat aan het begin van een regel staat, vanaf de eerste noot."""
-    return -(HEADER_SP + (TIMESIG_SP if "<TimeSig>" in body else 0.0))
+def default_box_x(body, width=0.0, first=True):
+    """Linkerkant van het blokje (spatiums vanaf de eerste noot): MuseScore 4 centreert het blokje, aan het begin
+    van een regel 2,5 spatium voor de eerste noot (plus de maatsoort als die er staat)."""
+    center = -(BOX_CENTER_SP + (TIMESIG_SP if "<TimeSig>" in body else 0.0)) if first else 0.0
+    return center - width / 2.0
 
 
 def plan_boxed(mscx, mpos, spos, boxed):
@@ -343,8 +351,9 @@ def plan_boxed(mscx, mpos, spos, boxed):
         first = not any(p == mp and abs(y - my) < 1 and x < mx - 1 for (x, y, _, _, p) in measures)
         # aan het begin van een regel: vaste afstand voor de eerste noot (de maatpositie van MuseScore 4 telt daar
         # ook de instrumentnaam mee, dus die is hier niet bruikbaar)
-        bx = default_box_x(bodies.get(real, "")) if first else 0.0
-        out[real] = (bx, bx + box_width_sp(info, spmm) + LABEL_GAP)
+        w = box_width_sp(info, spmm)
+        bx = default_box_x(bodies.get(real, ""), w, first)
+        out[real] = (bx, bx + w + LABEL_GAP)
     return out
 
 
