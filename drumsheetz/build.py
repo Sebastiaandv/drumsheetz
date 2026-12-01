@@ -8,7 +8,7 @@ from .musescore import MuseScoreError, find_musescore, render
 from .musicxml import to_musicxml
 from .rows import NotationError
 
-ENGINE_VERSION = "2.4"   # ophogen bij elke wijziging in de opmaak, dan worden alle nummers opnieuw gemaakt
+ENGINE_VERSION = "2.5"   # ophogen bij elke wijziging in de opmaak, dan worden alle nummers opnieuw gemaakt
 
 
 def load_and_arrange(project, path):

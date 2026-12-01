@@ -106,9 +106,12 @@ def first_segments(measures, segments, look_ahead=64):
     for (mx, my, msx, msy, _mp) in measures:
         found = None
         tol = max(2.0, 0.05 * msy)     # MuseScore 4 rondt de hoogte van maat en segment net anders af
+        # MuseScore 4 zet het segment van een herhaling over 2 maten (en de verborgen rust erna) een fractie vóór
+        # het begin van de maat: tot een halve spatium ervoor hoort het nog bij deze maat
+        lead = max(1.0, msy / 8.0)
         for k in range(j, min(len(segments), j + look_ahead)):
             sx_, sy_ = segments[k][0], segments[k][1]
-            if abs(sy_ - my) < tol and mx - 1 <= sx_ <= mx + msx + 1:
+            if abs(sy_ - my) < tol and mx - lead <= sx_ < mx + msx - lead:
                 found = sx_
                 j = k + 1
                 break

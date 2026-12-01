@@ -120,6 +120,14 @@ class RoundingTest(unittest.TestCase):
         segments = [(16770.0, 110447.4, 1290.0, 3968.5, 0)]
         self.assertEqual(CP.first_segments(measures, segments), [16770.0])
 
+    def test_two_bar_repeat_segment_just_before_measure_start(self):
+        # MuseScore 4, herhaling over 2 maten: het segment staat 179 eenheden voor het begin van de maat
+        measures = [(47655.0, 67152.0, 32126.0, 3968.5, 0), (79781.0, 67152.0, 14945.0, 3968.5, 0),
+                    (94726.0, 67152.0, 15858.0, 3968.5, 0)]
+        segments = [(48895.0, 67152.0, 2510.0, 3968.5, 0), (72959.0, 67152.0, 1290.0, 3968.5, 0),
+                    (79602.0, 67152.0, 2917.0, 3968.5, 0), (94547.0, 67152.0, 0.0, 3968.5, 0)]
+        self.assertEqual(CP.first_segments(measures, segments), [48895.0, 79602.0, 94547.0])
+
 
 if __name__ == "__main__":
     unittest.main()
