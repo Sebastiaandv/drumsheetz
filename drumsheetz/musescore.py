@@ -202,6 +202,16 @@ def patch_mscx(path, offsets, min_system_distance="12"):
     return placed[0], len(counts)
 
 
+def _debug_dir(it):
+    """uitvoer/debug, ook als het nummer in een submap staat (uitvoer/pdf/<map>/nummer.pdf)."""
+    if it.get("debug"):
+        return pathlib.Path(it["debug"])
+    p = pathlib.Path(it["pdf"]).parent
+    while p.name != "pdf" and p.parent != p:
+        p = p.parent
+    return p.parent / "debug"
+
+
 def render(ms, items, cfg, log=print):
     """items: lijst dicts met xml, offsets, pdf, mscz (paden). Maakt alles in twee MuseScore-rondes."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -220,7 +230,7 @@ def render(ms, items, cfg, log=print):
             if placed < wanted:
                 log(f"  ! {it.get('id', '')}: {wanted - placed} van {wanted} herhaaltellers niet in de balk gezet "
                     "(stuur uitvoer/debug/*.mscx mee als je dit meldt)")
-                dbg = pathlib.Path(it["pdf"]).parent.parent / "debug"
+                dbg = _debug_dir(it)
                 dbg.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(it["mscx"], dbg / f"{it.get('id', 'nummer').replace('/', '_')}.mscx")
             outs = [it["pdf"]] + ([it["mscz"]] if it.get("mscz") else [])
@@ -271,7 +281,7 @@ def place_counts(ms, items, tmp, log=print):
                     text, _ = CP.apply_boxed(text, pb, boxed)
                 pathlib.Path(it["mscx"]).write_text(text, encoding="utf-8")
                 if it.get("pdf"):                     # meetverslag: waar staan blokje en tekst (spatiums)
-                    dbg = pathlib.Path(it["pdf"]).parent.parent / "debug" / "blokjes"
+                    dbg = _debug_dir(it) / "blokjes"
                     dbg.mkdir(parents=True, exist_ok=True)
                     name = it.get("id", "nummer").replace("/", "_")
                     (dbg / (name + ".json")).write_text(json.dumps(
@@ -298,7 +308,7 @@ def place_counts(ms, items, tmp, log=print):
             text, n = CP.apply(text, final)
             pathlib.Path(it["mscx"]).write_text(text, encoding="utf-8")
             if it.get("pdf"):                         # klein meetverslag, voor als het ooit toch niet klopt
-                dbg = pathlib.Path(it["pdf"]).parent.parent / "debug" / "tellers"
+                dbg = _debug_dir(it) / "tellers"
                 dbg.mkdir(parents=True, exist_ok=True)
                 (dbg / (it.get("id", "nummer").replace("/", "_") + ".json")).write_text(
                     CP.debug_report(final, mode), encoding="utf-8")
@@ -308,7 +318,7 @@ def place_counts(ms, items, tmp, log=print):
             if n < len(info) and it.get("pdf"):
                 log(f"  ! {it.get('id', '')}: {len(info) - n} van {len(info)} herhaaltellers niet geplaatst "
                     "(stuur uitvoer/debug/ mee als je dit meldt)")
-                dbg = pathlib.Path(it["pdf"]).parent.parent / "debug"
+                dbg = _debug_dir(it)
                 dbg.mkdir(parents=True, exist_ok=True)
                 name = it.get("id", "nummer").replace("/", "_")
                 (dbg / f"{name}-tellers.json").write_text(CP.debug_report(pl, mode), encoding="utf-8")

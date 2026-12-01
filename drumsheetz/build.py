@@ -8,7 +8,7 @@ from .musescore import MuseScoreError, find_musescore, render
 from .musicxml import to_musicxml
 from .rows import NotationError
 
-ENGINE_VERSION = "2.0"
+ENGINE_VERSION = "2.1"   # ophogen bij elke wijziging in de opmaak, dan worden alle nummers opnieuw gemaakt
 
 
 def load_and_arrange(project, path):
@@ -61,7 +61,7 @@ def build(project, paths, force=False, xml_only=False, midi=False, midi_opts=Non
             log(f"= {sid}: al bijgewerkt")
             continue
         todo.append({"id": sid, "xml": x, "offsets": offsets, "pdf": pdf, "mscz": project.out_file("mscz", path, "mscz"),
-                     "key": key, "score": score})
+                     "key": key, "score": score, "debug": project.out("debug")})
     if todo:
         ms = find_musescore(project.config.get("musescore", ""))
         if not ms:
