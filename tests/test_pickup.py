@@ -145,8 +145,9 @@ class BoxedTextTest(unittest.TestCase):
         self.assertLess(out.index("Basic groove"), out.index("Herhalen"))
         self.assertLess(out.index("Herhalen"), out.index("<RehearsalMark>"))
         again, _ = CP.style_boxed(out, info, -5.0, 3.0)
-        self.assertEqual(again.count("&#160;<"), 1)                # de vloer wordt niet verdubbeld
-        self.assertEqual(again.count("<StaffText>"), 3)
+        self.assertNotIn("&#160;", again)
+        self.assertNotIn("frameType", again)                         # geen kader om de tekst (botst in MuseScore 4)
+        self.assertEqual(again.count("<StaffText>"), 2)
 
 
 if __name__ == "__main__":

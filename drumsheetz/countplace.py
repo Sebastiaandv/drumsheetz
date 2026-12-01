@@ -234,10 +234,9 @@ def debug_report(placements, mode):
 
 
 # ---------------------------------------------------------------------------
-# Blokje met tekst erachter ('[Ending] "Herhalen tot ..."'): het blokje blijft een gewone oefenletter (precies
-# zoals [A] en [B]); alleen de tekst wordt verschoven, zodat hij direct rechts naast het blokje staat. Onder
-# beide komt een onzichtbare 'vloer', zodat MuseScore ze even hoog zet (anders zakt het blokje bij de sleutel
-# lager dan de tekst boven de noten).
+# Blokje met tekst erachter ('[Ending] "Herhalen tot ..."'): het blokje blijft een gewone oefenletter en de tekst
+# een gewone tekst, precies zoals bij [A] met een tekst op de eerste regel. Alleen schuift de tekst opzij als het
+# blokje breder is dan de ruimte voor de eerste noot (MuseScore 4 centreert het blokje 2,5 spatium daarvoor).
 
 BOX_PAD = 0.65           # binnenruimte van het kader van een oefenletter (spatiums; gemeten in MuseScore 4)
 BOX_LINE = 0.25          # dikte van de kaderlijn
@@ -245,8 +244,6 @@ LABEL_GAP = 1.0          # ruimte tussen blokje en tekst
 BOX_CENTER_SP = 2.5      # MuseScore 4 centreert het blokje: aan het begin van een regel 2,5 spatium voor de eerste
                          # noot (gemeten in 70 blokjes; een breed blokje steekt dus naar links uit)
 TIMESIG_SP = 2.5         # extra als er een maatsoort staat
-FLOOR_PT = 2             # lettergrootte van de harde spaties van de vloer
-NBSP_EM = 0.25           # breedte van een harde spatie (em)
 # SystemText: MuseScore 4 maakt van een tekst met "swing" erin bij het inlezen een swing-tekst
 STAFFTEXT_RE = re.compile(r"[ \t]*<(StaffText|SystemText|RehearsalMark)(?: [^>]*)?>(?:(?!</\1>).)*?</\1>\n?", re.S)
 CHORDREST_RE = re.compile(r"[ \t]*<(Chord|Rest|MeasureRepeat|RepeatMeasure)\b")
@@ -280,16 +277,10 @@ def _is_floor(block):
     return "<StaffText" in block and not _plain(block) and ("\u00a0" in block or "&#160;" in block or "&nbsp;" in block)
 
 
-def floor_text(width_sp, x, sp_mm):
-    step = NBSP_EM * FLOOR_PT * 0.3528 / sp_mm
-    n = max(1, int(width_sp / step) + 1)
-    return (f'<StaffText><autoplace>1</autoplace><offset x="{round(x, 2)}" y="-2"/>'
-            f'<text><font size="{FLOOR_PT}"></font>{"&#160;" * n}</text></StaffText>\n')
-
-
 def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
-    """In deze maat: de tekst achter het blokje naar label_x schuiven (spatiums vanaf het eerste segment), een
-    vloer eronder leggen en het blokje en de tekst als laatste zetten. Het blokje zelf blijft ongewijzigd."""
+    """In deze maat: de tekst achter het blokje naar label_x schuiven (spatiums vanaf het eerste segment) en tekst
+    en blokje als laatste zetten (zoals bij [A]). Het blokje zelf blijft ongewijzigd. Een 'vloer' uit een eerdere
+    versie wordt opgeruimd."""
     for m in list(STAFFTEXT_RE.finditer(body)):
         if _is_floor(m.group(0)):
             body = body.replace(m.group(0), "", 1)
@@ -306,21 +297,20 @@ def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
         body = body.replace(blk, "", 1)
     head = re.match(r"[ \t]*<(StaffText|SystemText)(?: [^>]*)?>", found["text"])
     rest = _REMOVE.sub("", found["text"][head.end():])
-    # onzichtbaar kader zo dik als dat van het blokje: dan staat de tekst op dezelfde regel als de naam erin
-    lab = head.group(0) + (f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>'
-                           f'<frameType>1</frameType><frameWidth>0</frameWidth>'
-                           f'<framePadding>{BOX_PAD + BOX_LINE}</framePadding>'
-                           '<frameFgColor r="0" g="0" b="0" a="0"/><frameBgColor r="255" g="255" b="255" a="0"/>') + rest
+    # alleen opzij schuiven, verder precies zoals bij [A] "tekst" (geen kader: dat botst in MuseScore 4 met het
+    # blokje, dat dan bovenop de tekst gaat staan)
+    if label_x <= 0.3:          # blokje past voor de eerste noot: tekst laten staan, precies zoals bij [A]
+        lab = found["text"]
+    else:
+        lab = head.group(0) + f'<offset x="{round(label_x, 2)}" y="-2"/>' + rest
     if not lab.endswith("\n"):
         lab += "\n"
     box = found.get("label", "")
     if box and not box.endswith("\n"):
         box += "\n"
-    width = (label_x - box_x) + text_width_sp(len(info["text"]), float(info.get("size") or 10), sp_mm) + 0.5
-    floor = floor_text(width, box_x - 0.2, sp_mm)
     m = CHORDREST_RE.search(body)
     at = m.start() if m else len(body)
-    return body[:at] + floor + lab + box + body[at:], True
+    return body[:at] + lab + box + body[at:], True
 
 
 def default_box_x(body, width=0.0, first=True):
