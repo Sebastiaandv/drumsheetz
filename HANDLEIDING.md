@@ -983,8 +983,34 @@ groove hits:
 
 ### 4.19 Patronen direct in de regel
 
-Voor een eenmalige maat hoef je geen patroon te maken: zet het tussen accolades, rijen gescheiden
-door `;`:
+**Rijen direct onder de regel.** Voor iets wat maar één keer voorkomt hoef je geen groove te maken en geen
+naam te verzinnen: zet de rijen gewoon onder de regel (iets verder ingesprongen). Na `fill:` volgen de rijen van
+de fill, die zoals altijd de laatste maat neemt:
+
+```
+[A]
+  6 "Playful use toms" klein
+    HH: x---x-x-----x---
+    T1: ----x-------x---
+    BD: x---x-x-x---x---
+    fill:
+    T1: ----xx----------
+    FT: --------xx--xx--
+```
+
+Staat er wél een patroonnaam op de regel, dan zijn de rijen eronder een **variant** daarvan: alleen de rijen
+die je schrijft veranderen, de rest komt uit het patroon.
+
+```
+[Couplet 2]
+  8 couplet
+    HH: x-x-x-x-x-x-x-x-      zelfde couplet, maar met een andere hi-hat
+```
+
+Ook `maten: 2`, `basis: rock` en (bij de fill) `vanaf: 1` werken hier. Kort op één regel kan ook nog, tussen
+accolades:
+
+Rijen gescheiden door `;`:
 
 ```
 [Break]

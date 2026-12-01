@@ -230,7 +230,12 @@ function render(){
       if(!km || !(KITSET.has(km[1].toUpperCase()) || /^(maten|maat|basis|base|info|uitleg|doc|bars|meter|st|stick|sticking|plak|hand|handen)$/i.test(km[1]))) inPattern = false;
     }
     const err = state && state.errLine===i+1;
-    const body = plain ? esc(ln) : hlLine(ln, inPattern && !/^(groove|fill|patroon|pattern|ritme)\s/i.test(code));
+    // rasterrijen direct onder een regel (patroon zonder naam), en 'fill:' ertussen
+    const rk = !inPattern && /^\s+([A-Za-z][\w\-]*)\s*:/.exec(code);
+    const underLine = rk && (KITSET.has(rk[1].toUpperCase()) || /^(maten|maat|basis|base|info|uitleg|doc|bars|meter|vanaf|start|st|stick|sticking|plak|hand|handen)$/i.test(rk[1]));
+    const fillSep = !inPattern && /^\s+fills?:\s*$/i.test(code);
+    const body = plain ? esc(ln) : fillSep ? '<span class="k-kw">'+esc(ln)+'</span>'
+      : hlLine(ln, underLine || (inPattern && !/^(groove|fill|patroon|pattern|ritme)\s/i.test(code)));
     html += '<span class="l'+(err?" err":"")+(i+1===curLine?" curl":"")+'">'+(body||"​")+'</span>';
     g += '<div class="'+(err?"err":"")+(i+1===curLine?" cur":"")+'">'+(i+1)+'</div>';
   });

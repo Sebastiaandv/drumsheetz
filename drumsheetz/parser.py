@@ -247,6 +247,25 @@ class Parser:
                 self.book.kit[ins.code] = ins
                 continue
 
+            # rasterrijen direct onder een regel: een patroon zonder naam (en na 'fill:' de fill)
+            if section is not None and indented:
+                if line.lower() in ("fill:", "fills:"):
+                    if not section["seq"]:
+                        raise self.err("'fill:' hoort onder een regel met het aantal maten (bv. '  4 \"tekst\"')", ln)
+                    section["seq"][-1]["_cur"] = "fill"
+                    section["seq"][-1].setdefault("_fill_rows", [])
+                    continue
+                km = re.match(r"^([A-Za-z][\w\-]*)\s*:\s*(.*)$", line)
+                if km and (lookup(km.group(1), self.book.kit) or km.group(1).upper() in STICKING_ROWS
+                           or km.group(1).lower() in PATTERN_OPTS):
+                    if not section["seq"]:
+                        raise self.err(f"rij '{line}' hoort onder een regel met het aantal maten "
+                                       "(bv. '  4' en daaronder de rijen), of in een groove-blok", ln)
+                    ph = section["seq"][-1]
+                    key = "_fill_rows" if ph.get("_cur") == "fill" else "_rows"
+                    ph.setdefault(key, []).append((km.group(1), km.group(2).strip(), ln))
+                    continue
+
             m = re.match(r"^\[([^\]]*)\]\s*(.*)$", line)
             if m:
                 section = {"label": m.group(1).strip(), "seq": [], "_line": ln}
@@ -276,9 +295,49 @@ class Parser:
                                    "een patroon met 'groove naam:'", ln)
             self.section_line(section, line, ln)
 
+        self.attach_rows()
         if require_sections:
             self.finish()
         return self.song, self.book
+
+    def attach_rows(self):
+        """Rijen onder een regel omzetten in patronen zonder naam. Staat er een patroonnaam op de regel,
+        dan zijn de rijen een variant daarvan (alleen die rijen veranderen)."""
+        for sec in self.song["sections"]:
+            for ph in sec["seq"]:
+                for key, kind in (("_rows", "groove"), ("_fill_rows", "fill")):
+                    rows = ph.pop(key, None)
+                    if rows is None:
+                        continue
+                    if not rows:
+                        raise self.err("na 'fill:' komen de rijen van de fill (bv. 'SD: ----x-x-xxxx----')",
+                                       ph.get("_line"))
+                    self.anon += 1
+                    name = f"~{self.anon}"
+                    pat = Pattern(name, line=rows[0][2], file=self.file, kind=kind)
+                    if kind == "groove" and ph.get("_named"):
+                        pat.base = ph["groove"]
+                    if kind == "fill" and isinstance(ph.get("fill"), str):
+                        pat.base = ph["fill"]
+                    for k, v, ln in rows:
+                        opt = PATTERN_OPTS.get(k.lower())
+                        if opt and not lookup(k, self.book.kit):
+                            if opt == "bars":
+                                if not v.isdigit():
+                                    raise self.err(f"'maten:' verwacht een getal, niet '{v}'", ln)
+                                pat.bars = int(v)
+                            else:
+                                setattr(pat, opt, v)
+                        else:
+                            pat.rows[k] = v
+                            pat.row_lines[k] = ln
+                    self.book.add(pat)
+                    if kind == "groove":
+                        ph["groove"] = name
+                    else:
+                        ph["fill"] = name
+                ph.pop("_cur", None)
+                ph.pop("_named", None)
 
     # ------------------------------------------------------------------
     def header(self, key, val, ln):
@@ -318,6 +377,7 @@ class Parser:
             elif rest and rest[0][0] == "word" and (rest[0][1] in self.declared or self.book.get(rest[0][1])
                                                     or not self.is_option(rest[0][1])):
                 phase["groove"] = rest[0][1]
+                phase["_named"] = True
                 rest = rest[1:]
             else:
                 prev = section["seq"][-1] if section["seq"] else self.last_phase()

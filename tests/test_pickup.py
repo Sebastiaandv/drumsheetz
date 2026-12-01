@@ -90,6 +90,26 @@ class FillStartTest(unittest.TestCase):
         self.assertTrue(any(h.instr.code == "RD" and h.pos == 0 for h in fb.bar.hits))   # zonder vanaf: groove op tel 1
 
 
+class RowsUnderLineTest(unittest.TestCase):
+    def test_rows_under_a_line_and_fill(self):
+        text = ("titel: R\nmaat: 6/8\ngroove couplet:\n  HH: *6\n  SD: 4\n  BD: 1\n"
+                "[A]\n  2 \"Playful\" klein\n    HH: x-x-x-\n    BD: x-----\n    fill:\n    T1: x-x---\n"
+                "[B]\n  2 couplet\n    HH: x--x--\n")
+        song, book, _ = parse_text(text, "r.drum")
+        sc = arrange(song, book)
+        a = [m for m in sc.measures if m.section == "A"]
+        self.assertEqual({h.instr.code for h in a[0].bar.hits}, {"HH", "BD"})
+        self.assertIn("T1", {h.instr.code for h in a[-1].bar.hits})                  # de fill
+        b = [m for m in sc.measures if m.section == "B"][0]
+        codes = {h.instr.code for h in b.bar.hits}
+        self.assertEqual(codes, {"HH", "SD", "BD"})                                   # variant: SD/BD uit couplet
+        self.assertEqual(len([h for h in b.bar.hits if h.instr.code == "HH"]), 2)
+
+    def test_rows_without_a_line_give_a_clear_error(self):
+        with self.assertRaises(NotationError):
+            parse_text("titel: R\n[A]\n    HH: x-x-\n", "r.drum")
+
+
 class BrushTest(unittest.TestCase):
     def test_brush_patterns_and_text(self):
         text = "titel: B\n[A] 2 brushballad brushes\n[B] 2 brushswing fill brushfill\n[C] 2 brushbossa\n[D] 1 brushwals\n[E] 1 rock stokken\n"
