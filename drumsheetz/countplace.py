@@ -98,21 +98,19 @@ def parse_positions(text):
     return out
 
 
-def first_segments(measures, segments):
-    """Per maat het eerste notensegment (x), door beide lijsten in volgorde door te lopen."""
+def first_segments(measures, segments, look_ahead=64):
+    """Per maat het eerste notensegment (x). Beide lijsten staan in de volgorde van het stuk; een segment hoort
+    bij een maat als het op dezelfde hoogte en binnen de maat ligt. Het paginanummer wordt NIET gebruikt:
+    MuseScore 4 telt dat in .mpos en .spos niet altijd hetzelfde."""
     out, j = [], 0
-    for (mx, my, msx, _msy, mp) in measures:
+    for (mx, my, msx, _msy, _mp) in measures:
         found = None
-        k = j
-        while k < len(segments):
-            sx_, sy_, _, _, sp_ = segments[k]
-            if sp_ == mp and abs(sy_ - my) < 1 and mx - 1 <= sx_ <= mx + msx + 1:
+        for k in range(j, min(len(segments), j + look_ahead)):
+            sx_, sy_ = segments[k][0], segments[k][1]
+            if abs(sy_ - my) < 1 and mx - 1 <= sx_ <= mx + msx + 1:
                 found = sx_
                 j = k + 1
                 break
-            if sp_ > mp or (sp_ == mp and sy_ > my + 1):
-                break                              # al voorbij deze maat: maat zonder segment
-            k += 1
         out.append(found)
     return out
 
@@ -142,7 +140,8 @@ def units_per_spatium(measures, sp_mm):
 
 
 def text_width_sp(n_chars, size_pt, sp_mm):
-    return n_chars * 0.62 * size_pt * 0.3528 / sp_mm
+    """Geschatte breedte van de teller (cijfers en ×, cursief) plus het witte kadertje, in spatiums."""
+    return (n_chars * 0.55 * size_pt * 0.3528 + 2 * 0.15 * sp_mm) / sp_mm
 
 
 def plan(mscx, mpos, spos, counts, mode, font_pt=10.0):
@@ -177,26 +176,29 @@ def plan(mscx, mpos, spos, counts, mode, font_pt=10.0):
                 x2 = measures[last][0] + measures[last][2]
         tw = text_width_sp(len(label), font_pt, spmm) * sp
         need = 0.0
+        # MuseScore 4 negeert de uitlijning van een losse tekst: altijd LINKS uitlijnen en zelf uitrekenen
+        # waar de tekst moet beginnen (bij 'links' en 'boven' gaat de tekstbreedte eraf).
         if mode == "boven":
-            target, align, y = center, "center", Y_ABOVE
+            left, y = center - tw / 2, Y_ABOVE
         elif mode == "links":
-            target, align, y = center - (GLYPH_HALF + GAP) * sp, "right", Y_INSIDE
-            room = (target - tw) - (x1 + EDGE * sp)
+            left, y = center - (GLYPH_HALF + GAP) * sp - tw, Y_INSIDE
+            room = left - (x1 + EDGE * sp)
             if room < 0:
                 need = -room
         else:
-            target, align, y = center + (GLYPH_HALF + GAP) * sp, "left", Y_INSIDE
-            room = (x2 - EDGE * sp) - (target + tw)
+            left, y = center + (GLYPH_HALF + GAP) * sp, Y_INSIDE
+            room = (x2 - EDGE * sp) - (left + tw)
             if room < 0:
                 need = -room
-        result[real] = {"x": (target - seg) / sp, "y": y, "align": align, "need": need / sp if need else 0.0,
-                       "width": msx / sp, "center": (center - seg) / sp, "sp": round(sp, 2), "dpi": dpi or 0}
+        result[real] = {"x": (left - seg) / sp, "y": y, "align": "left", "need": need / sp if need else 0.0,
+                       "width": msx / sp, "center": (center - seg) / sp, "tw": tw / sp,
+                       "sp": round(sp, 2), "dpi": dpi or 0}
     return result
 
 
 def above(entry):
     """Terugval: kaarsrecht boven het %-teken."""
-    return dict(entry, x=entry["center"], y=Y_ABOVE, align="center", need=0.0)
+    return dict(entry, x=entry["center"] - entry.get("tw", 0) / 2, y=Y_ABOVE, align="left", need=0.0)
 
 
 def apply(mscx, placements):

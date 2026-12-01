@@ -46,16 +46,20 @@ class PlanTest(unittest.TestCase):
         S = [(1900, 5000, 0, 0), (4300, 5000, 0, 0), (8300, 5000, 0, 0)]
         sp_ = mpos([(x, y, 0, p) for x, y, _, p in S])
         text = mscx(3, count_in=(1,))
-        for mode, align, x in (("boven", "center", (6000 - 4300) / SP),
-                               ("rechts", "left", (6000 + (CP.GLYPH_HALF + CP.GAP) * SP - 4300) / SP),
-                               ("links", "right", (6000 - (CP.GLYPH_HALF + CP.GAP) * SP - 4300) / SP)):
+        tw = CP.text_width_sp(2, 10.0, 1.75)                     # '3×'
+        c = (6000 - 4300) / SP                                    # midden van de maat t.o.v. het segment
+        g = CP.GLYPH_HALF + CP.GAP
+        # altijd links uitgelijnd (MuseScore 4 negeert uitlijning): de beginplek wordt zelf uitgerekend
+        for mode, x in (("boven", c - tw / 2), ("rechts", c + g), ("links", c - g - tw)):
             p = CP.plan(text, mpos(full(M)), sp_, {1: (1, "3×")}, mode)[1]
-            self.assertEqual(p["align"], align, mode)
-            self.assertAlmostEqual(p["x"], x, places=3)
+            self.assertEqual(p["align"], "left", mode)
+            self.assertAlmostEqual(p["x"], x, places=3, msg=mode)
             self.assertEqual(p["need"], 0.0)
+        links = CP.plan(text, mpos(full(M)), sp_, {1: (1, "3×")}, "links")[1]
+        self.assertAlmostEqual(links["x"] + tw, c - g, places=3)    # eindigt strak links van het %-teken
         new, n = CP.apply(text, {1: CP.plan(text, mpos(full(M)), sp_, {1: (1, "3×")}, "boven")[1]})
         self.assertEqual(n, 1)
-        self.assertIn("<align>center,baseline</align>", new)
+        self.assertIn("<align>left,baseline</align>", new)
         self.assertNotIn("<stretch>", new)
 
     def test_too_narrow_asks_for_room_and_falls_back_to_above(self):
@@ -64,7 +68,8 @@ class PlanTest(unittest.TestCase):
         p = CP.plan(mscx(2, count_in=(1,)), mpos(full(M + [(5100, 5000, 1000, 0)])), S, {1: (1, "3×")}, "rechts")[1]
         self.assertGreater(p["need"], 0)
         a = CP.above(p)
-        self.assertEqual((a["align"], a["y"], a["x"]), ("center", CP.Y_ABOVE, p["center"]))
+        self.assertEqual((a["align"], a["y"]), ("left", CP.Y_ABOVE))
+        self.assertAlmostEqual(a["x"], p["center"] - p["tw"] / 2)
         st = CP.add_stretch(mscx(2, count_in=(1,)), {1: 1.4})
         self.assertIn("<stretch>1.4</stretch>", st)
 
@@ -75,20 +80,20 @@ class PlanTest(unittest.TestCase):
         M = [(1000, 5000, 6000, 0), (7000, 5000, 4000, 0)]      # getekend: rustgroep + de maat met de teller
         S = mpos([(1500, 5000, 0, 0), (7300, 5000, 0, 0)])
         p = CP.plan(text, mpos(full(M + [(11000, 5000, 1000, 0)])), S, {4: (1, "3×")}, "boven")
-        self.assertAlmostEqual(p[4]["x"], (9000 - 7300) / SP, places=3)
+        self.assertAlmostEqual(p[4]["center"], (9000 - 7300) / SP, places=3)
 
     def test_two_bar_repeat_centers_on_the_middle_barline(self):
         M = [(1000, 5000, 3000, 0), (4000, 5000, 3000, 0), (7000, 5000, 3000, 0)]
         S = mpos([(1900, 5000, 0, 0), (4300, 5000, 0, 0), (7300, 5000, 0, 0)])
         p = CP.plan(mscx(4, count_in=(1,)), mpos(full(M + [(10000, 5000, 1000, 0)])), S, {1: (2, "4×")}, "boven")[1]
-        self.assertAlmostEqual(p["x"], (7000 - 4300) / SP, places=3)      # maatstreep tussen maat 1 en 2
+        self.assertAlmostEqual(p["center"], (7000 - 4300) / SP, places=3)  # maatstreep tussen maat 1 en 2
 
     def test_first_measure_of_a_line_starts_after_the_clef(self):
         M = [(1000, 5000, 5000, 0)]                               # eerste maat van de regel: sleutel/maatsoort ervoor
         S = mpos([(2500, 5000, 0, 0)])
         p = CP.plan(mscx(2, count_in=(0,)), mpos(full(M + [(6000, 5000, 1000, 0)])), S, {0: (1, "3×")}, "boven")[0]
         x1 = 2500 - CP.LEAD * SP
-        self.assertAlmostEqual(p["x"], ((x1 + 6000) / 2 - 2500) / SP, places=3)
+        self.assertAlmostEqual(p["center"], ((x1 + 6000) / 2 - 2500) / SP, places=3)
 
     def test_scale_does_not_come_from_the_line_height(self):
         # MuseScore 4 geeft als hoogte de hele regel; de schaal moet uit de spatium (mm) en de paginabreedte komen
@@ -96,6 +101,13 @@ class PlanTest(unittest.TestCase):
         sp, dpi = CP.units_per_spatium([(x, y, w, H, p) for x, y, w, p in M], 1.75)
         self.assertEqual(dpi, 3600.0)
         self.assertAlmostEqual(sp, SP, places=3)
+
+    def test_pages_numbered_differently_still_match(self):
+        # MuseScore 4 kan paginanummers in .mpos en .spos anders tellen: koppelen op volgorde en plek
+        M = full([(1000, 5000, 3000, 1), (4000, 5000, 4000, 1)])
+        S = mpos([(1900, 5000, 0, 2), (4300, 5000, 0, 2)])
+        p = CP.plan(mscx(2, count_in=(1,)), mpos(M), S, {1: (1, "3×")}, "rechts")
+        self.assertIn(1, p)
 
     def test_no_positions_gives_none(self):
         self.assertIsNone(CP.plan(mscx(1), "", "", {0: (1, "3×")}, "rechts"))

@@ -98,7 +98,7 @@ class Writer:
         # vermelding rechtsboven (bv. "Drum sheet: {naam}"): per nummer, anders uit instellingen, anders niets
         credit = s["credit"] if "credit" in s else self.cfg.get("credit", "")
         credit = (credit or "").replace("{naam}", name).replace("{name}", name).strip()
-        lines = [artist] if artist else []
+        lines = ([f"Versie V{s['_version']}"] if s.get("_version") else []) + ([artist] if artist else [])
         if credit:
             lines += [c.strip() for c in credit.split("\\n") if c.strip()]
         self.w('<?xml version="1.0" encoding="UTF-8"?>')
@@ -121,8 +121,6 @@ class Writer:
             left.append(f"Bron: {s['source']}")
         if s.get("status"):
             left.append(f"Status: {s['status']}")
-        if s.get("_version"):
-            left.append(f"Versie V{s['_version']}")
         if lines or left:
             self.w("<identification>"
                    + ('<creator type="composer">' + "&#10;".join(esc(x) for x in lines) + "</creator>" if lines else "")
