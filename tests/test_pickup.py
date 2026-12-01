@@ -143,6 +143,16 @@ class BoxedTextTest(unittest.TestCase):
         self.assertIn('<offset x="5.0" y="-2"/>', out)
         self.assertLess(out.index("Ending"), out.index("Herhalen"))
         self.assertLess(out.index("Herhalen"), out.index("<Chord>"))
+        # MuseScore 4 maakt van een losse vette letter zelf een oefenletter
+        body = ("<RehearsalMark>\n<text><b>D</b></text>\n</RehearsalMark>\n"
+                "<StaffText>\n<text><i>Piano</i></text>\n</StaffText>\n<Chord>\n</Chord>\n")
+        out, ok = CP.style_boxed(body, {"label": "D", "text": "Piano"}, 0.0, 5.0)
+        self.assertTrue(ok)
+        self.assertNotIn("RehearsalMark", out)
+        self.assertEqual(out.count("<StaffText>"), 3)        # blokje, tekst en de onzichtbare vloer
+        self.assertEqual(out.count("</StaffText>"), 3)
+        again, _ = CP.style_boxed(out, {"label": "D", "text": "Piano"}, 0.0, 5.0)
+        self.assertEqual(again.count("&#160;<"), 1)                # de vloer wordt niet verdubbeld
 
 
 if __name__ == "__main__":

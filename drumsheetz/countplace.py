@@ -237,11 +237,13 @@ def debug_report(placements, mode):
 # staat er direct achter, op dezelfde hoogte. Beide hangen aan hetzelfde punt (het eerste segment van de maat),
 # dus hun onderlinge afstand ligt vast; waar het blokje begint komt uit de maatposities.
 
-BOX_ROUND = 20             # afgeronde hoeken, zoals de gewone blokjes
 BOX_PAD = 0.4            # binnenruimte van het kader (spatiums)
 BOX_LINE = 0.12          # dikte van de kaderlijn
-LABEL_GAP = 0.6          # ruimte tussen blokje en tekst
-STAFFTEXT_RE = re.compile(r"[ \t]*<StaffText(?: [^>]*)?>(?:(?!</StaffText>).)*?</StaffText>\n?", re.S)
+LABEL_GAP = 0.8          # ruimte tussen blokje en tekst
+FLOOR_PT = 2             # onzichtbare 'vloer' onder blokje + tekst (lettergrootte van de harde spaties)
+NBSP_EM = 0.25           # breedte van een harde spatie (em)
+# MuseScore 4 maakt van een losse vette letter ("D") bij het importeren zelf een oefenletter: die ook meenemen
+STAFFTEXT_RE = re.compile(r"[ \t]*<(StaffText|RehearsalMark)(?: [^>]*)?>(?:(?!</\1>).)*?</\1>\n?", re.S)
 CHORDREST_RE = re.compile(r"[ \t]*<(Chord|Rest|MeasureRepeat|RepeatMeasure)\b")
 
 
@@ -256,7 +258,7 @@ def bold_width_sp(label, size_pt, sp_mm):
     em = size_pt * 0.3528 / sp_mm
     w = 0.0
     for ch in label:
-        w += 0.3 if ch == " " else 0.72 if ch.isupper() else 0.56 if ch.isdigit() else 0.55
+        w += 0.3 if ch == " " else 0.75 if ch.isupper() else 0.58 if ch.isdigit() else 0.58
     return w * em
 
 
@@ -264,10 +266,28 @@ def box_width_sp(info, sp_mm):
     return bold_width_sp(info["label"], float(info["block"]), sp_mm) + 2 * (BOX_PAD + BOX_LINE)
 
 
-def style_boxed(body, info, box_x, label_x):
+def _is_floor(block):
+    return "<StaffText" in block and not _plain(block) and ("\u00a0" in block or "&#160;" in block or "&nbsp;" in block)
+
+
+def floor_text(width_sp, x, sp_mm):
+    """Onzichtbare, platte tekst (harde spaties) onder het blokje en de tekst samen. MuseScore zet elke tekst
+    los zo laag mogelijk; aan het begin van een regel is het onder het blokje (bij de sleutel) lager dan onder de
+    tekst (boven de noten), dan komen ze op verschillende hoogtes. Op deze vloer liggen ze allebei even hoog."""
+    step = NBSP_EM * FLOOR_PT * 0.3528 / sp_mm
+    n = max(1, int(width_sp / step) + 1)
+    return (f'<StaffText><autoplace>1</autoplace><offset x="{round(x, 2)}" y="-2"/>'
+            f'<text><font size="{FLOOR_PT}"></font>{"&#160;" * n}</text></StaffText>\n')
+
+
+def style_boxed(body, info, box_x, label_x, sp_mm=1.75):
     """Het label en de tekst in deze maat vinden, opmaken (kader / onzichtbaar kader met dezelfde rand) en als
-    laatste teksten van de maat zetten, zodat MuseScore ze samen boven de andere teksten plaatst."""
+    laatste teksten van de maat zetten (op een onzichtbare vloer), zodat MuseScore ze samen boven de andere
+    teksten plaatst, op dezelfde hoogte."""
     found = {}
+    for m in STAFFTEXT_RE.finditer(body):
+        if _is_floor(m.group(0)):
+            body = body.replace(m.group(0), "", 1)
     for m in STAFFTEXT_RE.finditer(body):
         t = _plain(m.group(0))
         if t == info["label"] and "label" not in found:
@@ -280,13 +300,14 @@ def style_boxed(body, info, box_x, label_x):
         body = body.replace(blk, "", 1)
 
     def restyle(blk, style):
-        head = re.match(r"([ \t]*<StaffText(?: [^>]*)?>)", blk).group(1)
-        rest = _REMOVE.sub("", blk[len(head):])
-        return head + style + rest
+        head = re.match(r"([ \t]*)<(StaffText|RehearsalMark)(?: [^>]*)?>", blk)
+        rest = _REMOVE.sub("", blk[head.end():])
+        rest = re.sub(r"\s*<style>[^<]*</style>", "", rest).replace("</RehearsalMark>", "</StaffText>")
+        return head.group(1) + "<StaffText>" + style + rest
 
     box = restyle(found["label"], f'<autoplace>1</autoplace><offset x="{round(box_x, 2)}" y="-2"/>'
                                   f'<frameType>1</frameType><frameWidth>{BOX_LINE}</frameWidth>'
-                                  f'<framePadding>{BOX_PAD}</framePadding><frameRound>{BOX_ROUND}</frameRound>')
+                                  f'<framePadding>{BOX_PAD}</framePadding><frameRound>0</frameRound>')
     lab = restyle(found["text"], f'<autoplace>1</autoplace><offset x="{round(label_x, 2)}" y="-2"/>'
                                  f'<frameType>1</frameType><frameWidth>0</frameWidth>'
                                  f'<framePadding>{BOX_PAD + BOX_LINE}</framePadding>'
@@ -297,7 +318,10 @@ def style_boxed(body, info, box_x, label_x):
         box += "\n"
     if not lab.endswith("\n"):
         lab += "\n"
-    return body[:at] + box + lab + body[at:], True
+    edge = BOX_PAD + BOX_LINE
+    width = (label_x - box_x) + text_width_sp(len(info["text"]), float(info.get("size") or 10), sp_mm) + 2 * edge
+    floor = floor_text(width, box_x - edge, sp_mm)
+    return body[:at] + floor + box + lab + body[at:], True
 
 
 def plan_boxed(mscx, mpos, spos, boxed):
@@ -325,11 +349,12 @@ def plan_boxed(mscx, mpos, spos, boxed):
 
 def apply_boxed(mscx, placements, boxed):
     n = [0]
+    spmm = spatium_mm(mscx)
 
     def fn(i, body):
         if i not in placements or i not in boxed:
             return body
-        body, ok = style_boxed(body, boxed[i], *placements[i])
+        body, ok = style_boxed(body, boxed[i], *placements[i], sp_mm=spmm)
         n[0] += ok
         return body
     return edit_measures(mscx, fn), n[0]
