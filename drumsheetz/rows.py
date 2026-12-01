@@ -130,7 +130,12 @@ def is_count_style(text):
 
 
 def split_bars(text):
-    return [b.strip() for b in text.split("||")]
+    """Een rij in maten. Een '||' aan het eind zonder iets erachter is geen lege extra maat (dat maakte van een fill
+    ongemerkt een fill van 2 maten, die dan op de voorlaatste maat begon)."""
+    bars = [b.strip() for b in text.split("||")]
+    while len(bars) > 1 and not bars[-1]:
+        bars.pop()
+    return bars
 
 
 def parse_grid_bar(text, length, sticking=False):

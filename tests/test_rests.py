@@ -53,5 +53,12 @@ class StarTest(unittest.TestCase):
         self.assertIn("In 6/8", cm.exception.msg)
 
 
+class TrailingBarlineTest(unittest.TestCase):
+    def test_trailing_double_bar_is_not_an_empty_bar(self):
+        from drumsheetz.rows import split_bars
+        self.assertEqual(split_bars("x-x-||"), ["x-x-"])
+        self.assertEqual(split_bars("x-x-||x---"), ["x-x-", "x---"])
+
+
 if __name__ == "__main__":
     unittest.main()
