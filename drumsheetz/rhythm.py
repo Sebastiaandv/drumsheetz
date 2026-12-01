@@ -206,7 +206,35 @@ def voice_events(hits, meter, whole_rest_if_empty=True):
     for e in evs:
         if e.hits is None:
             e.hits = by_pos[e.start]
-    return evs
+    return merge_rests(evs, meter)
+
+
+def merge_rests(evs, meter):
+    """Lege tellen samenvoegen tot één rust, volgens de gewone notatieregels:
+    - 4/4 (en 2/4, 5/4, ...): twee lege tellen worden een halve rust, maar alleen op tel 1-2 of 3-4
+      (nooit over het midden van de maat: tel 2-3 blijven twee kwartrusten);
+    - 3/4: alleen tel 1-2 wordt een halve rust;
+    - 6/8, 9/8, 12/8: twee lege gepunteerde tellen worden een gepunteerde halve rust (tel 1-2 of 3-4);
+    - maten in 8sten met eigen groepering (7/8, 5/8) en triolen blijven zoals ze zijn."""
+    if not meter.compound and meter.den > 4:
+        return evs
+    beats = meter.beats()
+    out = list(evs)
+    for i in range(0, len(beats) - 1, 2):
+        (a1, l1), (a2, l2) = beats[i], beats[i + 1]
+        if l1 != l2:
+            continue
+        inside = [e for e in out if a1 <= e.start < a2 + l2]
+        if not inside or any(e.hits or e.tuplet or e.measure_rest for e in inside):
+            continue
+        if sum((e.dur for e in inside), Fr(0)) != l1 + l2:
+            continue
+        nd = notate(l1 + l2)
+        if not nd:
+            continue
+        k = out.index(inside[0])
+        out[k:k + len(inside)] = [Ev(a1, l1 + l2, nd[0], nd[1])]
+    return out
 
 
 def lcm(a, b):
