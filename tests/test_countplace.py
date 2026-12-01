@@ -113,5 +113,13 @@ class PlanTest(unittest.TestCase):
         self.assertIsNone(CP.plan(mscx(1), "", "", {0: (1, "3×")}, "rechts"))
 
 
+class RoundingTest(unittest.TestCase):
+    def test_segment_height_rounded_differently(self):
+        # MuseScore 4: maat op y=110448, noten op y=110447.4 (zelfde regel)
+        measures = [(12148.6, 110448.0, 69932.0, 3968.5, 0)]
+        segments = [(16770.0, 110447.4, 1290.0, 3968.5, 0)]
+        self.assertEqual(CP.first_segments(measures, segments), [16770.0])
+
+
 if __name__ == "__main__":
     unittest.main()

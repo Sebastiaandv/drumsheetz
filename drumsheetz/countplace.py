@@ -103,11 +103,12 @@ def first_segments(measures, segments, look_ahead=64):
     bij een maat als het op dezelfde hoogte en binnen de maat ligt. Het paginanummer wordt NIET gebruikt:
     MuseScore 4 telt dat in .mpos en .spos niet altijd hetzelfde."""
     out, j = [], 0
-    for (mx, my, msx, _msy, _mp) in measures:
+    for (mx, my, msx, msy, _mp) in measures:
         found = None
+        tol = max(2.0, 0.05 * msy)     # MuseScore 4 rondt de hoogte van maat en segment net anders af
         for k in range(j, min(len(segments), j + look_ahead)):
             sx_, sy_ = segments[k][0], segments[k][1]
-            if abs(sy_ - my) < 1 and mx - 1 <= sx_ <= mx + msx + 1:
+            if abs(sy_ - my) < tol and mx - 1 <= sx_ <= mx + msx + 1:
                 found = sx_
                 j = k + 1
                 break
